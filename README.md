@@ -6,11 +6,17 @@
 
 [Español](README-es.md)
 
-![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-blue) ![Bash 4.4+](https://img.shields.io/badge/bash-%3E%3D4.4-4EAA25?logo=gnubash&logoColor=white) ![Linux Mint 22.3 Cinnamon](https://img.shields.io/badge/Linux%20Mint-22.3%20Cinnamon-87CF3E?logo=linuxmint&logoColor=white)
+![Version 3.6.0](https://img.shields.io/badge/version-3.6.0-blue) ![Bash 4.4+](https://img.shields.io/badge/bash-%3E%3D4.4-4EAA25?logo=gnubash&logoColor=white) ![Linux Mint 22.3 Cinnamon](https://img.shields.io/badge/Linux%20Mint-22.3%20Cinnamon-87CF3E?logo=linuxmint&logoColor=white)
 
 Turn your Android camera and microphone into an additional webcam and microphone on Linux Mint over USB. No app to install on the phone, no Wi-Fi, no cloud: everything stays between your phone and your PC.
 
 > **Language:** PhoneCam includes its full interface in English and Spanish. It detects the system locale automatically (Spanish when applicable, English otherwise), and you can switch instantly with `L` in the text menu, from the language option in the graphical menu, or with `phonecam l`.
+
+## What's new in 3.6.0
+
+- **Dialog buttons in your language.** OK/Cancel and Yes/No now follow PhoneCam's language, not the desktop's.
+- **Settings are no longer blanked.** With zenity 3.x builds that leave drop-downs unselected, accepting the advanced settings form could overwrite untouched settings with a space.
+- **Exact Android wording.** The guides quote the USB debugging prompt as the phone shows it, and several English messages were reworded to sound more natural.
 
 ## What's new in 1.1.0
 
@@ -25,9 +31,9 @@ Turn your Android camera and microphone into an additional webcam and microphone
 
 For any program that lets you choose a camera or microphone — Zoom, Meet, Discord, OBS, Teams, your browser — your phone appears in the device list like any ordinary webcam, without that application needing to know anything special about PhoneCam or your phone.
 
-<img width="718" alt="PhoneCam menu" src="assets/screenshots/1-menu-phonecam-en.png" />
-<img width="801" alt="PhoneCam advanced settings" src="assets/screenshots/2-advance-settings-en.png" />
-<img width="559" alt="How to connect the phone" src="assets/screenshots/3-how-to-connect-en.png" />
+<img width="724" alt="PhoneCam menu" src="assets/screenshots/1-menu-phonecam-en.png" />
+<img width="787" alt="PhoneCam advanced settings" src="assets/screenshots/2-advance-settings-en.png" />
+<img width="568" alt="How to connect the phone" src="assets/screenshots/3-how-to-connect-en.png" />
 
 Under the hood it combines three existing pieces and coordinates them from one script:
 
@@ -58,7 +64,7 @@ Getting them to work together is more than "turning them on at the same time". W
 
 - **Operating system:** designed and tested on Linux Mint 22.3 (Cinnamon). The installer relies on `apt`, so Ubuntu/Debian bases should behave the same; on distributions without `apt` (Fedora, Arch...) you will need to install dependencies manually and call the script directly, without `install`.
 - **Architecture:** the automatic scrcpy download currently targets the official static Linux `x86_64` build. On other architectures you need to install scrcpy 2.3.1+ yourself; PhoneCam will use it once it is in `PATH`.
-- **Phone:** any Android phone with USB debugging. scrcpy's camera mode requires Android 12 or newer and microphone capture requires Android 11 or newer — those are scrcpy limitations, not something PhoneCam can bypass. Below those versions, scrcpy may start but the webcam or microphone will not work. PhoneCam also requires scrcpy 2.3.1 or newer on the PC for both modes.
+- **Phone:** any Android phone with USB debugging. scrcpy's camera mode requires Android 12 or newer and microphone capture requires Android 11 or newer — those are scrcpy limitations, not something PhoneCam can bypass. Below those versions, scrcpy may start but the webcam or microphone will not work. PhoneCam also requires scrcpy 2.3.1 or newer on the PC for both modes: version 2.3 fixed camera problems on many phones, and 2.3.1 added a workaround for some Samsung devices.
 - **Privileges:** no root is needed on the phone. On the PC, `sudo` is requested only during installation (system packages, `v4l2loopback`, `video`/`plugdev` groups); everything else — including the scrcpy download — runs as a normal user, except when both `curl` and `wget` are missing and PhoneCam offers to install `curl` with `sudo`.
 
 ## Installation
@@ -83,7 +89,7 @@ During installation, the script:
 Two things to keep in mind:
 
 - If it added you to the `video` or `plugdev` groups, you must **log out and back in** (or reboot) for the permission change to take effect — until then, `/dev/video42` (or whichever number was assigned) may exist but you will not be able to write to it.
-- If your computer has **Secure Boot enabled**, this may be the first time a kernel module is compiled through DKMS: on the next boot you may see the blue "MOK Management" screen, where you simply accept enrollment of the new key.
+- If your computer has **Secure Boot enabled**, this may be the first time a kernel module is compiled through DKMS, and `apt` may ask you for a password (8 to 16 characters) during the installation: remember it. On the next boot the blue "Perform MOK management" screen (always in English) asks for it: choose "Enroll MOK", then "Continue" and "Yes", and type that same password. Until you do, the kernel rejects the `v4l2loopback` module and the virtual webcam does not appear.
 
 Everything created by the installation lives here:
 
@@ -129,7 +135,7 @@ Once installed, `phonecam` works like any other system command. If you prefer no
 1. On the phone: **Settings → About phone**, tap "Build number" 7 times to enable Developer options.
 2. Open Developer options and enable **USB debugging**.
 3. Connect the phone to the PC with a **data-capable** USB cable (not every charging cable carries data).
-4. On the phone, accept the "Allow USB debugging" prompt and enable "Remember this computer" so you do not have to repeat it.
+4. On the phone, accept the "Allow USB debugging" prompt and select "Always allow from this computer" so you do not have to repeat it.
 5. Run `phonecam menu` (or `phonecam webcam` / `mic` / `both` directly).
 
 From then on, in the application where you want to use it, select the device as you would any ordinary camera or microphone: the webcam should appear as **"PhoneCam"** (sometimes as "Dummy video device", depending on how the application reads it) and the microphone as **"PhoneMic"**.
@@ -169,6 +175,7 @@ The form validates free-text fields — resolution, FPS and audio bitrate — be
 
 The installation leaves an agent (`phonecam agent`, managed as a `systemd --user` service) active and watching the phone connection without requiring you to open the menu:
 
+- At login it waits up to 120 seconds for your desktop session (the tray icon and the phone dialog need it); if it does not appear, the agent warns in the service log and keeps running without them. `PHONECAM_DISPLAY_WAIT=SECONDS` changes that wait and `0` turns it off; as the agent is a service, set it with `systemctl --user edit phonecam-agent` (add `Environment=PHONECAM_DISPLAY_WAIT=SECONDS` under `[Service]`) and restart it with `systemctl --user restart phonecam-agent`.
 - It checks every 2 seconds for a phone authorized through ADB — local polling, with no network use at any point.
 - When a new phone is detected, it acts according to `AUTO_MODE` (see the table below).
 - When the phone disconnects, it stops any active capture and sends a notification.
@@ -181,7 +188,7 @@ The installation leaves an agent (`phonecam agent`, managed as a `systemd --user
 | `webcam` / `mic` / `both` | Starts that mode directly, without asking. |
 | `off` | Does nothing automatically; manual use through `phonecam` remains available. |
 
-With `yad` installed, a system tray icon also appears with shortcuts to: open the full menu, webcam only, microphone only, webcam + microphone, view status, stop everything, open settings and exit — the last option stops the service for real instead of merely hiding the icon.
+With `yad` installed, a system tray icon also appears with shortcuts to: open the full menu, webcam only, microphone only, webcam + microphone, view status, stop everything, open settings and exit — the last option stops the service for real instead of merely hiding the icon. If a capture started from the tray fails, a notification explains why.
 
 ## Uninstall
 
@@ -232,7 +239,7 @@ bash tests/run_all.sh
 
 It needs Bash 4.4 or newer and `python3` with Pillow (`python3-pil`), besides the usual tools of a desktop Linux; the full list is in [CONTRIBUTING](.github/CONTRIBUTING.md#test-requirements).
 
-The suite covers locale precedence, automatic detection, persistent `en`/`es` switching, the `L`/`l` shortcut, GUI and terminal menu dispatch, camera discovery and selection, advanced configuration parsing and validation, webcam/microphone/both start and stop cycles, PipeWire/PulseAudio routing, V4L2 checks, scrcpy version and download fallbacks, atomic file replacement, Android API preflight, `--require-audio`, Android power-state handling, PID/lock safety, installation and uninstallation guards, the automatic agent, help output, error paths, and invariants on the arguments passed to the capture stack. It also renders the UI text with Linux fonts and runs a pseudo-TTY menu test plus an end-to-end simulated user journey with controlled external tools. `tests/walkthrough_en.sh`, included in that same run, goes a step further: it drives the real installed binary through a full non-root lifecycle — fresh machine, install, daily use, a language toggle, and uninstall — and checks the literal text printed at runtime rather than just how the message catalog is wired statically. The tests are designed to run without a physical phone or real system audio/video changes.
+The suite covers locale precedence, automatic detection, persistent `en`/`es` switching, the `L`/`l` shortcut, GUI and terminal menu dispatch, camera discovery and selection, advanced configuration parsing and validation, webcam/microphone/both start and stop cycles, PipeWire/PulseAudio routing, V4L2 checks, scrcpy version and download fallbacks, atomic file replacement, Android API preflight, `--require-audio`, Android power-state handling, PID/lock safety, installation and uninstallation guards, the automatic agent, help output, error paths, and invariants on the arguments passed to the capture stack. It also checks that the UI text fits its dialogs and terminal menus, and runs a pseudo-TTY menu test plus an end-to-end simulated user journey with controlled external tools. `tests/walkthrough_en.sh`, included in that same run, goes a step further: it drives the real installed binary through a full non-root lifecycle — fresh machine, install, daily use, a language toggle, and uninstall — and checks the literal text printed at runtime rather than just how the message catalog is wired statically. The tests are designed to run without a physical phone or real system audio/video changes.
 
 ## Contributing
 

@@ -12,6 +12,7 @@ CONF_FILE="$CONF_DIR/phonecam.conf"
 export CONF_DIR CONF_FILE
 mkdir -p "$CONF_DIR" "$RUN_DIR" "$LOG_DIR"
 
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 
 CALL_LOG="$TMP_DIR/calls.log"
@@ -80,6 +81,18 @@ check 'ayuda dispatch' assert_dispatch ayuda show_connection_help
 check 'help-conexion dispatch' assert_dispatch help-conexion show_connection_help
 check 'agent dispatch' assert_dispatch agent run_agent
 
+# The tray has no terminal: its capture entries must report a failed start as a notification.
+: > "$YAD_LOG"; agent_tray_icon; wait
+NOTIFY_LOG="$TMP_DIR/notify.log"; notify(){ printf '%s|%s\n' "$1" "${2:-}" >> "$NOTIFY_LOG"; }
+for capture in webcam mic both; do
+    check "tray menu runs tray-$capture" grep -Fq -- " tray-$capture;;" "$YAD_LOG"
+    check "tray-$capture dispatch" assert_dispatch "tray-$capture" "start_$capture"
+    eval "start_$capture(){ echo 'no phone for $capture'; return 1; }"
+    : > "$NOTIFY_LOG"; tray_rc=0; main "tray-$capture" || tray_rc=$?
+    check "tray-$capture propagates the failure" test "$tray_rc" -ne 0
+    check "tray-$capture notifies the failure" grep -Fxq "PhoneCam|no phone for $capture" "$NOTIFY_LOG"
+done
+
 : > "$CALL_LOG"; : > "$YAD_LOG"; main tray-status
 check 'tray-status dispatch' grep -Fxq status "$CALL_LOG"
 check 'tray-status opens yad text-info' grep -Fq -- '--text-info' "$YAD_LOG"
@@ -116,7 +129,7 @@ done
 
 # Unknown command is handled by a child process because main() exits 1.
 set +e
-bash "$SCRIPT" definitely-not-a-command >"$TMP_DIR/unknown.out" 2>&1
+LC_ALL=C bash "$SCRIPT" definitely-not-a-command >"$TMP_DIR/unknown.out" 2>&1
 rc=$?
 set -e
 check 'unknown command returns failure' test "$rc" -eq 1

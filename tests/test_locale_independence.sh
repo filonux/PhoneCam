@@ -25,9 +25,11 @@ case "${1:-}:${2:-}" in
   move-sink-input) exit 0 ;;
 esac
 SH
-chmod +x "$TMP_DIR/bin/pactl"
+printf '#!/bin/sh\nexit 0\n' > "$TMP_DIR/bin/notify-send"   # a failed routing notifies: on a desktop that would be a real popup
+chmod +x "$TMP_DIR/bin/pactl" "$TMP_DIR/bin/notify-send"
 export PATH="$TMP_DIR/bin:$PATH"
 
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 
 pass=0 fail=0
@@ -63,7 +65,13 @@ assert_eq 'auto follows a bare es.UTF-8 locale' es "$(lang_for auto es.UTF-8)"
 check 'the fake pactl translates when the locale is not forced' grep -q 'Entrada del destino' <(pactl list sink-inputs)
 check 'the fake pactl speaks English under LC_ALL=C' grep -q '^Sink Input #44' <(LC_ALL=C pactl list sink-inputs)
 
-route_with(){ ( source "$1"; MIC_SINK_NAME=PhoneMicSink; sleep(){ :; }; route_audio_to_mic ) >/dev/null 2>&1; }
+# $1 is the script, or a mutated copy of it
+route_with(){
+    (
+        # shellcheck source=../script/phonecam.sh
+        source "$1"; MIC_SINK_NAME=PhoneMicSink; sleep(){ :; }; route_audio_to_mic
+    ) >/dev/null 2>&1
+}
 : > "$PACTL_LOG"
 check 'route_audio_to_mic finds the scrcpy stream in a Spanish session' route_with "$SCRIPT"
 check 'only the scrcpy stream was moved to the virtual sink' grep -Fxq 'move-sink-input 44 PhoneMicSink' "$PACTL_LOG"

@@ -3,11 +3,13 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="$ROOT_DIR/script/phonecam.sh"
 TMP_DIR="$(mktemp -d)"
-trap 'jobs -pr | xargs -r kill 2>/dev/null || true; rm -rf "$TMP_DIR"' EXIT
+trap 'jobs -pr | xargs -r kill 2>/dev/null || true; [ ! -s "$HOME/tray.pid" ] || kill "$(cat "$HOME/tray.pid")" 2>/dev/null || true; rm -rf "$TMP_DIR"' EXIT
 export HOME="$TMP_DIR/home" XDG_RUNTIME_DIR="$TMP_DIR/run" SCRIPT
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR"
 unset DISPLAY WAYLAND_DISPLAY
+export LC_ALL=C   # the agents and children started below speak English whatever the desktop language is
 
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 CURRENT_LANG=en
 mkdir -p "$RUN_DIR"
@@ -19,8 +21,12 @@ bad(){ fail=$((fail+1)); printf 'not ok - %s\n' "$1" >&2; }
 check(){ local label="$1"; shift; if "$@"; then ok "$label"; else bad "$label"; fi; }
 check_eq(){ if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 (got '$2', expected '$3')"; fi; }
 gone(){ ! kill -0 "$1" 2>/dev/null; }
+comm_is(){ [ "$(cat "/proc/$1/comm" 2>/dev/null)" = "$2" ]; }
+# Waits up to ~5 s (POLL_TRIES x 0.1 s) for "$@" and always returns 0: the check that follows judges, so a failed start or stop never hangs.
+poll(){ local _i; for _i in $(seq 1 "${POLL_TRIES:-50}"); do if "$@"; then break; fi; /bin/sleep 0.1; done; }
 # Run code in a fresh shell that has sourced the script; $2.. are its positional args.
-in_child(){ local code="$1"; shift; bash -c 'source "$SCRIPT"; CURRENT_LANG=en; '"$code" _ "$@"; }
+# CHILD_SCRIPT swaps in a mutated copy of the script.
+in_child(){ local code="$1"; shift; bash -c 'source "${CHILD_SCRIPT:-$SCRIPT}"; CURRENT_LANG=en; '"$code" _ "$@"; }
 
 # ---------- agent_claim ----------------------------------------------------------
 rm -f "$PID_AGENT"
@@ -86,10 +92,11 @@ check 'agent_cleanup removes the pidfile it owns' test ! -e "$PID_AGENT"
 
 /bin/sleep 300 & TRAY_PID=$!
 tray=$TRAY_PID
-until [ "$(cat "/proc/$tray/comm" 2>/dev/null)" = sleep ]; do /bin/sleep 0.01; done   # a signal that lands before the exec is lost
+poll comm_is "$tray" sleep   # a signal that lands before the exec is lost
 agent_tray_stop
-wait "$tray" 2>/dev/null || true
+poll gone "$tray"
 check 'agent_tray_stop terminates the tray process' gone "$tray"
+kill -9 "$tray" 2>/dev/null || true; wait "$tray" 2>/dev/null || true
 check_eq 'agent_tray_stop clears TRAY_PID' "$TRAY_PID" ''
 TRAY_PID=''; check 'agent_tray_stop accepts an empty TRAY_PID' agent_tray_stop
 TRAY_PID=2147483; check 'agent_tray_stop accepts a pid that no longer exists' agent_tray_stop; TRAY_PID=''
@@ -101,8 +108,9 @@ write_pidfile "$PID_AGENT" "$outside"
 t0=$SECONDS
 rc=0; SYSTEMCTL_RC=0 agent_stop || rc=$?
 stop_secs=$((SECONDS - t0))
-wait "$outside" 2>/dev/null || true
+poll gone "$outside"
 check 'agent_stop stops an agent running outside systemd when systemctl succeeds' gone "$outside"
+kill -9 "$outside" 2>/dev/null || true; wait "$outside" 2>/dev/null || true
 # the stopped fake agent never removes its pidfile: the wait for the slot to free must not run to its 12 s bound
 check 'agent_stop does not wait out its bound when the stopped agent leaves a stale pidfile' test "$stop_secs" -lt 6
 check 'agent_stop asks systemd to stop the user service' grep -Fxq -- '--user stop phonecam-agent.service' "$TMP_DIR/systemctl.log"
@@ -114,7 +122,7 @@ if pid == 0:
     os.execvp("bash", ["bash", "-c", "while :; do /bin/sleep 0.1; done"])
 print(pid, flush=True)
 time.sleep(60)' > "$TMP_DIR/zombie.pid" & zparent=$!
-for _i in $(seq 1 50); do [ -s "$TMP_DIR/zombie.pid" ] && break; /bin/sleep 0.1; done
+poll test -s "$TMP_DIR/zombie.pid"
 zombie=$(cat "$TMP_DIR/zombie.pid")
 write_pidfile "$PID_AGENT" "$zombie"
 t0=$SECONDS
@@ -127,8 +135,10 @@ check 'agent_stop does not wait out its bound for a stopped agent left as a zomb
 bash -c 'while :; do /bin/sleep 0.1; done' & outside=$!
 write_pidfile "$PID_AGENT" "$outside"
 rc=0; SYSTEMCTL_RC=5 agent_stop || rc=$?
-wait "$outside" 2>/dev/null || true
+poll gone "$outside"
+check 'agent_stop stops the agent itself when systemctl fails' gone "$outside"
 check_eq 'agent_stop reports success after stopping the agent itself' "$rc" 0
+kill -9 "$outside" 2>/dev/null || true; wait "$outside" 2>/dev/null || true
 
 rm -f "$PID_AGENT"
 rc=0; SYSTEMCTL_RC=5 agent_stop || rc=$?
@@ -139,12 +149,11 @@ check_eq 'agent_stop succeeds quietly when nothing is running' "$rc" 0
 # ---------- pidfile_matches_script: comm depends on how the script was launched ----
 # Executing a "#!/bin/bash" script directly gives comm = script name, not "bash".
 SELF_SAVE="$SELF_PATH"
-comm_of(){ cat "/proc/$1/comm" 2>/dev/null; }
 for name in phonecam-dev.sh phonecam-a-very-long-name.sh; do
     fake="$TMP_DIR/$name"
     printf '#!/bin/bash\nwhile :; do /bin/sleep 0.2; done\n' > "$fake"; chmod +x "$fake"
     "$fake" & fpid=$!
-    until [ "$(comm_of "$fpid")" = "${name:0:15}" ]; do /bin/sleep 0.05; done
+    poll comm_is "$fpid" "${name:0:15}"
     SELF_PATH="$fake"
     write_pidfile "$TMP_DIR/fake.pid" "$fpid"
     check "matching on comm bash alone misses a directly executed $name" in_child '! pidfile_matches_process "$1" bash' "$TMP_DIR/fake.pid"
@@ -164,6 +173,8 @@ check 'pidfile_matches_script accepts a bash interpreter process' pidfile_matche
 # ---------- End to end: real agents, no stubbed kill ------------------------------
 mkdir -p "$TMP_DIR/bin"
 printf '#!/bin/sh\nexit 0\n' > "$TMP_DIR/bin/adb"; chmod +x "$TMP_DIR/bin/adb"
+# Stand-in for the yad tray icon (a real one would appear in the panel of whoever runs the suite): records its PID and arguments (one line per drawing), stays up like a tray.
+printf '#!/bin/sh\necho $$ > "$HOME/tray.pid"\nprintf "%%s %%s\\n" "$$" "$*" >> "$HOME/tray.args"\nexec /bin/sleep 60\n' > "$TMP_DIR/bin/yad"; chmod +x "$TMP_DIR/bin/yad"
 export PATH="$TMP_DIR/bin:$PATH"
 agent_ready(){ local i; for i in $(seq 1 50); do pidfile_matches_process "$PID_AGENT" && return 0; /bin/sleep 0.1; done; return 1; }
 direct_copy="$TMP_DIR/phonecam-e2e.sh"
@@ -176,22 +187,90 @@ for launch in interpreter direct; do
     else
         bash "$SCRIPT" agent > "$TMP_DIR/e2e.$launch.out" 2>&1 & agent=$!
     fi
+    rm -f "$HOME/tray.pid"
     check "a real agent started by $launch registers itself" agent_ready
+    poll test -s "$HOME/tray.pid"
+    check "the agent started by $launch has put its tray icon up" test -s "$HOME/tray.pid"
+    tray="$(cat "$HOME/tray.pid" 2>/dev/null || echo 0)"
     check_eq "the agent registered by $launch is the launched process" "$(pidfile_pid "$PID_AGENT")" "$agent"
 
-    dup_rc=0; bash "$SCRIPT" agent > "$TMP_DIR/dup.$launch.out" 2>&1 || dup_rc=$?
+    dup_rc=0; PHONECAM_LANG=en timeout 10 bash "$SCRIPT" agent > "$TMP_DIR/dup.$launch.out" 2>&1 || dup_rc=$?   # a second agent that is not refused would stay up
     check_eq "a second agent next to the $launch one exits 0" "$dup_rc" 0
     check "a second agent next to the $launch one reports that one is running" grep -Fq "$(t AGENT_ALREADY)" "$TMP_DIR/dup.$launch.out"
     check_eq "a second agent leaves the $launch pidfile alone" "$(pidfile_pid "$PID_AGENT")" "$agent"
 
     rc=0; SYSTEMCTL_RC=0 agent_stop || rc=$?
-    for _i in $(seq 1 50); do gone "$agent" && break; /bin/sleep 0.1; done
+    poll gone "$agent"
     check "agent_stop terminates a real agent started by $launch" gone "$agent"
     check "a stopped agent started by $launch removes its own pidfile" test ! -e "$PID_AGENT"
-    kill "$agent" 2>/dev/null || true   # a failed stop must not leave the agent running or hang wait
+    poll gone "$tray"
+    check "a stopped agent started by $launch takes its tray icon down with it" gone "$tray"
+    kill -9 "$agent" 2>/dev/null || true   # a failed stop must not leave the agent running or hang wait
     wait "$agent" 2>/dev/null || true
     SELF_PATH="$SELF_SAVE"
 done
+
+# ---------- The tray follows a language change made while the agent runs ----------
+store_lang(){ mkdir -p "$CONF_DIR"; printf "PHONECAM_LANG='%s'\n" "$1" > "$CONF_FILE"; }
+tray_draws(){ [ "$(wc -l < "$HOME/tray.args" 2>/dev/null || echo 0)" -ge "$1" ]; }
+# $1 = TRAY_PID, $2 = CURRENT_LANG, $3 = language the menu was drawn in. The tray functions are stubs that only announce themselves.
+refresh_stubbed(){ in_child 'PHONECAM_LANG_ENV=""; agent_tray_stop(){ echo STOP; }; agent_tray_icon(){ echo DRAW; }; TRAY_PID=$1; CURRENT_LANG=$2; TRAY_LANG=$3; agent_refresh_language; echo "lang=$CURRENT_LANG"' "$@" 2>&1 | tr '\n' ' '; }
+store_lang es
+check_eq 'agent_refresh_language redraws a menu drawn in another language than the stored one' "$(refresh_stubbed 4242 en en)" 'STOP DRAW lang=es '
+check_eq 'agent_refresh_language redraws a menu left behind when load_config had already switched the notices' "$(refresh_stubbed 4242 es en)" 'STOP DRAW lang=es '
+check_eq 'agent_refresh_language only switches the notice language when no tray is up' "$(refresh_stubbed '' en '')" 'lang=es '
+store_lang en
+check_eq 'agent_refresh_language leaves the menu alone while the stored language is the one it was drawn in' "$(refresh_stubbed 4242 en en)" 'lang=en '
+printf 'if\n' > "$CONF_FILE"   # half-written config: a syntax error whatever the text
+check_eq 'agent_refresh_language ignores a broken config without a word' "$(refresh_stubbed 4242 en en)" 'lang=en '
+
+# Real tray (the stand-in yad) and real refresh: the new menu is drawn once, the old icon goes down, and a second call changes nothing.
+# Each icon must have logged its line before the next step stops it, hence drew; the 0.5 s pause lets a wrongly repeated redraw show up.
+real_refresh(){
+    rm -f "$HOME/tray.args"; store_lang es
+    CHILD_SCRIPT="${1:-$SCRIPT}" in_child 'PHONECAM_LANG_ENV=""
+        drew(){ local i; for i in $(seq 100); do [ "$(wc -l < "$HOME/tray.args" 2>/dev/null || echo 0)" -ge "$1" ] && return 0; /bin/sleep 0.05; done; }
+        agent_tray_icon; drew 1
+        agent_refresh_language; drew 2
+        agent_refresh_language; /bin/sleep 0.5
+        agent_tray_stop'
+}
+real_refresh
+check_eq 'a language change redraws the tray once and the next refresh leaves it alone' "$(wc -l < "$HOME/tray.args")" 2
+old_menu="$(sed -n 1p "$HOME/tray.args")"; new_menu="$(sed -n 2p "$HOME/tray.args")"
+check 'the first menu is drawn in the language in force' grep -Fq "$(t TRAY_STOP)" <<<"$old_menu"
+check 'the redrawn menu is in the stored language' grep -Fq "$(CURRENT_LANG=es; t TRAY_STOP)" <<<"$new_menu"
+check 'the redrawn menu keeps nothing of the previous language' bash -c '! grep -Fq "$1" <<<"$2"' _ "$(t TRAY_STOP)" "$new_menu"
+poll gone "${old_menu%% *}"
+check 'the redraw takes the previous tray icon down' gone "${old_menu%% *}"
+kill -9 "${old_menu%% *}" "${new_menu%% *}" 2>/dev/null || true
+unrecorded="$TMP_DIR/phonecam-tray-lang-unrecorded.sh"
+sed '/^agent_tray_icon() {/,/^}/ s/^    TRAY_LANG="\$CURRENT_LANG"$/    :/' "$SCRIPT" > "$unrecorded"
+cmp -s "$SCRIPT" "$unrecorded" && { echo 'not ok - the unrecorded-language mutant did not change the script' >&2; exit 1; }
+real_refresh "$unrecorded"
+check_eq 'a tray that forgets the language it was drawn in is redrawn on every refresh' "$(wc -l < "$HOME/tray.args")" 3
+mapfile -t stale < <(cut -d' ' -f1 "$HOME/tray.args"); kill -9 "${stale[@]}" 2>/dev/null || true
+
+# End to end: the real agent redraws its own tray after the user's language toggle (`phonecam l`).
+rm -f "$PID_AGENT" "$HOME/tray.args" "$HOME/tray.pid"; store_lang en
+env -u PHONECAM_LANG bash "$SCRIPT" agent > "$TMP_DIR/e2e.lang.out" 2>&1 & lang_agent=$!
+poll tray_draws 1
+check 'a real agent draws its tray menu in the stored language' grep -Fq "$(t TRAY_STOP)" <<<"$(sed -n 1p "$HOME/tray.args")"
+env -u PHONECAM_LANG bash "$SCRIPT" l > /dev/null 2>&1
+POLL_TRIES=150 poll tray_draws 2   # the watcher looks every 2 s
+check 'a real agent redraws its tray after the language toggle' tray_draws 2
+check 'a real agent redraws its tray in the new language' grep -Fq "$(CURRENT_LANG=es; t TRAY_STOP)" <<<"$(sed -n 2p "$HOME/tray.args")"
+old_tray="$(sed -n 1p "$HOME/tray.args")"; old_tray="${old_tray%% *}"; new_tray="$(sed -n 2p "$HOME/tray.args")"; new_tray="${new_tray%% *}"
+poll gone "$old_tray"
+check 'a real agent takes the old tray icon down when it redraws' gone "$old_tray"
+check 'the language toggle leaves the real agent running' kill -0 "$lang_agent"
+rc=0; SYSTEMCTL_RC=0 agent_stop || rc=$?
+poll gone "$lang_agent"
+poll gone "$new_tray"
+check 'the redrawn tray goes down with the agent' gone "$new_tray"
+kill -9 "$lang_agent" "$new_tray" 2>/dev/null || true   # a failed stop must not leave either running or hang wait
+wait "$lang_agent" 2>/dev/null || true
+SELF_PATH="$SELF_SAVE"
 
 kill "$live" 2>/dev/null || true
 printf '\n%s passed, %s failed\n' "$pass" "$fail"

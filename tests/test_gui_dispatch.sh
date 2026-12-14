@@ -35,6 +35,7 @@ chmod +x "$TMP_DIR/bin/adb" "$TMP_DIR/bin/zenity"
 export PATH="$TMP_DIR/bin:$PATH"
 export DISPLAY=":0"
 
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 ensure_scrcpy_installed(){ return 0; }
 phone_status_short(){ printf 'connected\n'; }
@@ -61,7 +62,7 @@ check(){ local label="$1"; shift; if "$@"; then ok "$label"; else bad "$label"; 
 # have_gui() needs a real display in addition to the zenity binary.
 if ( unset DISPLAY WAYLAND_DISPLAY; have_gui ); then bad 'have_gui false with zenity but no display'; else ok 'have_gui false with zenity but no display'; fi
 if ( unset DISPLAY; export WAYLAND_DISPLAY="wayland-0"; have_gui ); then ok 'have_gui true on Wayland without DISPLAY'; else bad 'have_gui true on Wayland without DISPLAY'; fi
-if ( PATH="/no/such/dir"; have_gui ); then bad 'have_gui false without zenity even with a display'; else ok 'have_gui false without zenity even with a display'; fi
+if ( export PATH="/no/such/dir"; have_gui ); then bad 'have_gui false without zenity even with a display'; else ok 'have_gui false without zenity even with a display'; fi
 if have_gui; then ok 'have_gui true with zenity and DISPLAY set'; else bad 'have_gui true with zenity and DISPLAY set'; fi
 
 run_choice(){
@@ -101,6 +102,39 @@ printf '%s\n' exit > "$CHOICE_FILE"; set +e; ( PATH="$no_adb"; hash -r; gui_menu
 # scrcpy preparation failure branch.
 ensure_scrcpy_installed(){ return 1; }
 printf '%s\n' exit > "$CHOICE_FILE"; set +e; gui_menu >/dev/null 2>&1; rc=$?; set -e; check 'GUI menu rejects scrcpy preparation failure' test "$rc" -eq 1; check 'GUI menu reports scrcpy preparation failure' grep -q -- '--error' "$ZENITY_LOG"
+
+
+# Button labels follow PhoneCam's language, chosen by dialog kind.
+dialog_args() { local lang="$1"; shift; : > "$CHOICE_FILE"; : > "$ZENITY_LOG"; CURRENT_LANG="$lang" zenity_dialog "$@" >/dev/null 2>&1; tail -n 1 "$ZENITY_LOG"; }
+while IFS='|' read -r lang kind labels; do
+    check "zenity_dialog $kind in $lang: the kind first, the labels last" test "$(dialog_args "$lang" "$kind" --text=x)" = "$kind --text=x$labels"
+done <<'TABLE'
+en|--list| --ok-label=OK --cancel-label=Cancel
+en|--forms| --ok-label=OK --cancel-label=Cancel
+en|--text-info| --ok-label=OK --cancel-label=Cancel
+en|--question| --ok-label=Yes --cancel-label=No
+en|--error| --ok-label=OK
+en|--info| --ok-label=OK
+en|--warning| --ok-label=OK
+en|--progress|
+es|--list| --ok-label=Aceptar --cancel-label=Cancelar
+es|--forms| --ok-label=Aceptar --cancel-label=Cancelar
+es|--text-info| --ok-label=Aceptar --cancel-label=Cancelar
+es|--question| --ok-label=Sí --cancel-label=No
+es|--error| --ok-label=Aceptar
+es|--info| --ok-label=Aceptar
+es|--warning| --ok-label=Aceptar
+es|--progress|
+TABLE
+ensure_scrcpy_installed(){ return 0; }   # the block above left it failing; under set -e the menu would exit silently
+for pair in 'en|--ok-label=OK --cancel-label=Cancel' 'es|--ok-label=Aceptar --cancel-label=Cancelar'; do
+    lang=${pair%%|*}; labels=${pair#*|}
+    CURRENT_LANG="$lang"; is_running(){ return 1; }; : > "$ZENITY_LOG"; printf '%s\n' exit > "$CHOICE_FILE"; gui_menu >/dev/null 2>&1
+    check "the main menu in $lang carries PhoneCam's own button labels" grep -qF -- " $labels" "$ZENITY_LOG"
+done
+CURRENT_LANG=es; : > "$ZENITY_LOG"; gui_error 460 'boom' >/dev/null 2>&1
+check "gui_error sends its one button in PhoneCam's language and no cancel label" test "$(tail -n 1 "$ZENITY_LOG")" = '--error --title=PhoneCam --window-icon=camera-web --width=460 --text=boom --ok-label=Aceptar'
+CURRENT_LANG=en
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

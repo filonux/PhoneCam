@@ -6,28 +6,34 @@
 
 [English version](README.md)
 
-![Versión 1.1.0](https://img.shields.io/badge/versi%C3%B3n-1.1.0-blue) ![Bash 4.4+](https://img.shields.io/badge/bash-%3E%3D4.4-4EAA25?logo=gnubash&logoColor=white) ![Linux Mint 22.3 Cinnamon](https://img.shields.io/badge/Linux%20Mint-22.3%20Cinnamon-87CF3E?logo=linuxmint&logoColor=white)
+![Versión 3.6.0](https://img.shields.io/badge/versi%C3%B3n-3.6.0-blue) ![Bash 4.4+](https://img.shields.io/badge/bash-%3E%3D4.4-4EAA25?logo=gnubash&logoColor=white) ![Linux Mint 22.3 Cinnamon](https://img.shields.io/badge/Linux%20Mint-22.3%20Cinnamon-87CF3E?logo=linuxmint&logoColor=white)
 
-Convierte la cámara y el micrófono de tu Android en una webcam y un micrófono más de tu Linux Mint, por cable USB. Sin instalar nada en el teléfono, sin Wi-Fi, sin nube: todo se queda entre tu móvil y tu PC.
+Convierte la cámara y el micrófono de tu Android en una webcam y un micrófono más de tu Linux Mint, por cable USB. Sin instalar nada en el teléfono, sin Wi-Fi, sin nube: todo se queda entre tu teléfono y tu PC.
 
 > **Idioma:** PhoneCam incluye interfaz en español e inglés. El idioma se detecta automáticamente a partir del locale del sistema (español si corresponde; inglés en cualquier otro caso) y también puede cambiarse al instante con `L` en el menú de texto, desde la opción de idioma del menú gráfico o con `phonecam l`.
+
+## Novedades de la 3.6.0
+
+- **Botones en tu idioma.** Aceptar/Cancelar y Sí/No siguen ahora el idioma de PhoneCam, no el del escritorio.
+- **La configuración ya no se vacía.** Con las versiones de zenity 3.x que no preseleccionan los desplegables, aceptar el formulario de configuración avanzada podía sobrescribir con un espacio los ajustes no tocados.
+- **Textos de Android exactos.** Las guías citan el aviso de depuración USB tal como lo muestra el teléfono, y algunos mensajes en inglés son ahora más naturales.
 
 ## Novedades de la 1.1.0
 
 - **Interfaz en español e inglés.** Menús, mensajes, instalador y ayuda hablan ahora los dos idiomas y siguen el idioma de tu sistema. Cámbialo cuando quieras con `phonecam l`, con `L` en el menú de texto o desde el menú gráfico.
 - **Descarga de scrcpy más segura.** La build oficial se comprueba con su suma SHA-256 y el archivo se valida antes de extraerlo. La versión mínima de scrcpy pasa a ser la **2.3.1** (antes, la 2.2).
 - **Fallos más claros.** Antes de arrancar, PhoneCam comprueba la versión de Android del teléfono (12+ para cámara, 11+ para micrófono) y exige que el audio funcione de verdad. Después le da a scrcpy 2 segundos (antes, 1; ajustable con `PHONECAM_START_GRACE`) para demostrar que sigue vivo y, si se cae, muestra el final de su registro en el propio error en vez de limitarse a señalar el archivo.
-- **Control de pantalla por ADB.** `TURN_SCREEN_OFF` se aplica por ADB porque scrcpy desactiva el control en modo cámara; `KEEP_AWAKE` se aplica igual, y el valor anterior de Android en el móvil se restaura al terminar la captura.
+- **Control de pantalla por ADB.** `TURN_SCREEN_OFF` se aplica por ADB porque scrcpy desactiva el control en modo cámara; `KEEP_AWAKE` se aplica igual, y el valor anterior de Android en el teléfono se restaura al terminar la captura.
 - **Más robusto.** La configuración, el lanzador, el servicio y los archivos PID se escriben ahora de forma atómica, para que una escritura interrumpida no deje un archivo a medias. Además, el agente en segundo plano espera a que arranque tu sesión de escritorio.
 - **Además:** `phonecam help-connection` (`ayuda` sigue funcionando), la fuente de audio `mic-voice-recognition` (scrcpy 3.2+), el icono de la app incluido en el propio script, capturas en los dos idiomas y una suite de tests de regresión (`bash tests/run_all.sh`, sin necesitar teléfono).
 
 ## Qué es
 
-Para cualquier programa que elija cámara o micrófono —Zoom, Meet, Discord, OBS, Teams, el propio navegador— tu teléfono pasa a aparecer en la lista como una webcam cualquiera, sin que esa aplicación tenga que saber nada especial sobre PhoneCam ni sobre tu móvil.
+Para cualquier programa que elija cámara o micrófono —Zoom, Meet, Discord, OBS, Teams, el propio navegador— tu teléfono pasa a aparecer en la lista como una webcam cualquiera, sin que esa aplicación tenga que saber nada especial sobre PhoneCam ni sobre tu teléfono.
 
-<img width="718" alt="Menú de PhoneCam" src="assets/screenshots/1-menu-phonecam-es.png" />
-<img width="791" alt="Configuración avanzada de PhoneCam" src="assets/screenshots/2-advance-settings-es.png" />
-<img width="561" alt="Cómo conectar el teléfono" src="assets/screenshots/3-conectar-phone-es.png" />
+<img width="724" alt="Menú de PhoneCam" src="assets/screenshots/1-menu-phonecam-es.png" />
+<img width="778" alt="Configuración avanzada de PhoneCam" src="assets/screenshots/2-advance-settings-es.png" />
+<img width="568" alt="Cómo conectar el teléfono" src="assets/screenshots/3-conectar-phone-es.png" />
 
 Por dentro combina tres piezas ya existentes y las coordina desde un único script:
 
@@ -42,8 +48,8 @@ Conectarlas bien es más que "encenderlas a la vez". Al iniciar la webcam, Phone
 ## Ventajas
 
 - **Todo en un único archivo.** Instalador, desinstalador, CLI, agente en segundo plano, plantilla de configuración, lanzador `.desktop`, unidad `systemd --user` y hasta el icono de la aplicación viven en un solo `.sh`; el icono es el último bloque del archivo (base64 dentro de comentarios, nunca se ejecuta), así que una copia del script suelta lo instala todo. `assets/` solo guarda las imágenes del repositorio. Se lee de un tirón, se audita de un tirón y se copia donde haga falta sin arrastrar una carpeta de dependencias.
-- **100% local.** Ni cuentas, ni nube, ni Wi-Fi entre el móvil y el PC: todo pasa por el cable USB vía ADB (Android Debug Bridge). Una vez instalado, funciona sin conexión a internet.
-- **Nada que instalar en el teléfono.** No hay APK de por medio. PhoneCam usa la depuración USB que Android ya trae de fábrica en sus opciones de desarrollador.
+- **100% local.** Ni cuentas, ni nube, ni Wi-Fi entre el teléfono y el PC: todo pasa por el cable USB vía ADB (Android Debug Bridge). Una vez instalado, funciona sin conexión a internet.
+- **Nada que instalar en el teléfono.** No hay APK de por medio. PhoneCam usa la depuración por USB que Android ya trae de fábrica en sus opciones para desarrolladores.
 - **Aparece como hardware de verdad.** La webcam es un `/dev/video*` estándar y el micrófono, un dispositivo PipeWire/PulseAudio normal. Cualquier programa que sepa elegir cámara o micrófono los ve directamente, sin integraciones ni plugins específicos.
 - **Se encarga de scrcpy por ti.** El paquete `scrcpy` de los repositorios de Mint/Ubuntu puede quedarse por detrás de las funciones y la versión de upstream que necesita PhoneCam. Por eso no depende de ese paquete: comprueba la versión instalada y, si falta o se queda corta, descarga la build oficial más reciente desde los releases de GitHub y la deja lista en `~/.local/bin`, sin pedir sudo ni tocar el resto del sistema.
 - **Detección automática, con bandeja del sistema si quieres.** Un agente en segundo plano vigila la conexión USB y arranca (o pregunta, o ignora) la webcam y el micrófono según el modo que elijas; al desconectar el teléfono, para la captura sola. Con `yad` instalado añade además un icono en la bandeja con acceso directo a todo. Más detalles en [Detección automática y bandeja del sistema](#detección-automática-y-bandeja-del-sistema).
@@ -58,7 +64,7 @@ Conectarlas bien es más que "encenderlas a la vez". Al iniciar la webcam, Phone
 
 - **Sistema operativo:** pensado y probado en Linux Mint 22.3 (Cinnamon). El instalador depende de `apt`, así que cualquier base Ubuntu/Debian debería comportarse igual; en distribuciones sin `apt` (Fedora, Arch...) tendrás que instalar las dependencias a mano e invocar el script directamente, sin pasar por `install`.
 - **Arquitectura:** la descarga automática de scrcpy apunta a la build estática oficial para Linux `x86_64`. En otras arquitecturas necesitas instalar scrcpy 2.3.1+ por tu cuenta; PhoneCam lo usará igual una vez esté en el `PATH`.
-- **Teléfono:** cualquier Android con depuración USB. El modo cámara de scrcpy exige Android 12 o superior y la captura de micrófono, Android 11 o superior —es un límite del propio scrcpy, no algo que PhoneCam pueda saltarse—; por debajo de eso, scrcpy arranca pero la webcam o el micrófono no llegan a funcionar. Además, PhoneCam exige scrcpy 2.3.1 o superior en el PC para ambos modos; ese mínimo evita varios problemas de cámara documentados en versiones 2.x antiguas.
+- **Teléfono:** cualquier Android con depuración por USB. El modo cámara de scrcpy exige Android 12 o superior y la captura de micrófono, Android 11 o superior —es un límite del propio scrcpy, no algo que PhoneCam pueda saltarse—; por debajo de eso, scrcpy arranca pero la webcam o el micrófono no llegan a funcionar. Además, PhoneCam exige scrcpy 2.3.1 o superior en el PC para ambos modos: la versión 2.3 corrigió problemas de cámara en muchos teléfonos y la 2.3.1 añadió una solución alternativa para algunos dispositivos Samsung.
 - **Privilegios:** no hace falta root en el teléfono. En el PC, `sudo` solo se pide durante la instalación (paquetes del sistema, módulo `v4l2loopback`, grupos `video`/`plugdev`); el resto —incluida la descarga de scrcpy— corre como usuario normal, salvo que te falten a la vez `curl` y `wget` al ir a descargar scrcpy (no debería pasarte tras una instalación normal, porque `curl` ya es una de las dependencias), en cuyo caso se ofrece instalar `curl` con `sudo` antes de seguir.
 
 ## Instalación
@@ -83,7 +89,7 @@ Durante la instalación, el script:
 Dos cosas a tener en cuenta:
 
 - Si te añadió a los grupos `video` o `plugdev`, tienes que **cerrar sesión y volver a entrar** (o reiniciar) para que el permiso surta efecto — hasta entonces, `/dev/video42` (o el número que se haya asignado) existirá pero no podrás escribir en él.
-- Si tu equipo tiene **Secure Boot activado**, es probable que sea la primera vez que se compila un módulo de kernel por DKMS: puede que en el siguiente arranque aparezca la pantalla azul de "MOK Management", donde solo hay que aceptar el enrolamiento de la clave nueva.
+- Si tu equipo tiene **Secure Boot activado**, es probable que sea la primera vez que se compila un módulo de kernel por DKMS y que `apt` te pida una contraseña (de 8 a 16 caracteres) durante la instalación: recuérdala. En el siguiente arranque, la pantalla azul "Perform MOK management" (siempre en inglés) te la pedirá: elige "Enroll MOK", después "Continue" y "Yes", y escribe la misma contraseña. Hasta que lo hagas, el kernel rechaza el módulo `v4l2loopback` y la webcam virtual no aparece.
 
 Todo lo que crea la instalación queda aquí:
 
@@ -126,10 +132,10 @@ Una vez instalado, `phonecam` funciona como cualquier otro comando del sistema. 
 
 ## Cómo conectarlo por primera vez
 
-1. En el teléfono: **Ajustes → Acerca del teléfono**, toca 7 veces sobre "Número de compilación" para activar las Opciones de desarrollador.
-2. Entra en Opciones de desarrollador y activa **Depuración USB**.
+1. En el teléfono: **Ajustes → Información del teléfono**, toca 7 veces sobre "Número de compilación" para activar las Opciones para desarrolladores.
+2. Entra en Opciones para desarrolladores y activa **Depuración por USB**.
 3. Conecta el teléfono al PC con un cable USB de **datos** (no todos los cables de carga lo son).
-4. En el teléfono aparecerá un aviso "Permitir depuración USB": acéptalo y marca "Recordar en este equipo" para no repetirlo cada vez.
+4. En el teléfono aparecerá un aviso "¿Permitir depuración por USB?": acéptalo y marca "Permitir siempre desde este ordenador" para no repetirlo cada vez.
 5. Ejecuta `phonecam menu` (o `phonecam webcam` / `mic` / `both` directamente).
 
 A partir de ahí, en la app donde quieras usarlo, elige el dispositivo como lo harías con cualquier cámara o micrófono normal: la webcam debería aparecer como **"PhoneCam"** (a veces se ve como "Dummy video device", según cómo la lea la app) y el micrófono como **"PhoneMic"**.
@@ -144,6 +150,7 @@ Esta misma guía está siempre a mano con `phonecam help-connection` (`ayuda` y 
 
 | Campo | Qué controla | Por defecto |
 | --- | --- | --- |
+| `PHONECAM_LANG` | Idioma de la interfaz: `auto`, `en` o `es` | `auto` |
 | `CAMERA_FACING` | Qué cámara usar por orientación: `back`, `front` o `external` | `back` |
 | `CAMERA_ID` | Fuerza una cámara concreta por ID (la fija `phonecam choose-cam`; tiene prioridad sobre `CAMERA_FACING`) | vacío |
 | `CAMERA_SIZE` | Resolución, formato `ANCHOxALTO` (vacío = la máxima que declare el teléfono) | vacío |
@@ -152,10 +159,9 @@ Esta misma guía está siempre a mano con `phonecam help-connection` (`ayuda` y 
 | `AUDIO_SOURCE` | Fuente de audio del teléfono: `mic` o, con scrcpy 3.2+, `mic-unprocessed`, `mic-voice-communication`, `mic-voice-recognition` o `mic-camcorder` | `mic` |
 | `AUDIO_CODEC` | Códec del micrófono: `opus`, `aac`, `flac` o `raw` | `opus` |
 | `AUDIO_BITRATE` | Bitrate de audio, ej. `192K` | `192K` |
-| `AUTO_MODE` | Qué hacer al conectar el móvil: `ask`, `webcam`, `mic`, `both` u `off` | `ask` |
-| `PHONECAM_LANG` | Idioma de la interfaz: `auto`, `en` o `es` | `auto` |
-| `TURN_SCREEN_OFF` | Apaga la pantalla del móvil después de iniciar la captura | `false` |
-| `KEEP_AWAKE` | Mantiene despierto el móvil mientras PhoneCam captura y luego restaura su valor Android anterior | `true` |
+| `AUTO_MODE` | Qué hacer al conectar el teléfono: `ask`, `webcam`, `mic`, `both` u `off` | `ask` |
+| `TURN_SCREEN_OFF` | Apaga la pantalla del teléfono después de iniciar la captura | `false` |
+| `KEEP_AWAKE` | Mantiene despierto el teléfono mientras PhoneCam captura y luego restaura su valor Android anterior | `true` |
 
 El propio archivo `.conf` trae comentarios breves que explican cada opción —en el idioma de la interfaz activo en el momento de generarlo (inglés o español)—, así que también se puede editar a mano sin mirar esta tabla. Ahí viven además, aunque no en el formulario, el bitrate exacto de cada perfil de vídeo (`VIDEO_BITRATE_BALANCED` y `VIDEO_BITRATE_MAX`, 20M/30M por defecto), el dispositivo de vídeo virtual (`V4L2_DEVICE`) y los nombres de los dispositivos de audio virtuales (`MIC_SINK_NAME`, `MIC_SOURCE_NAME`).
 
@@ -169,6 +175,7 @@ El formulario valida los campos de texto libre —resolución, FPS y bitrate de 
 
 La instalación deja activo un agente (`phonecam agent`, gestionado como servicio `systemd --user`) que vigila la conexión del teléfono sin que tengas que abrir el menú:
 
+- Al iniciar sesión espera hasta 120 segundos a que arranque tu sesión gráfica (el icono de bandeja y el diálogo del teléfono la necesitan); si no aparece, el agente lo avisa en el registro del servicio y sigue funcionando sin ellos. `PHONECAM_DISPLAY_WAIT=SEGUNDOS` cambia esa espera y `0` la desactiva; como el agente es un servicio, defínela con `systemctl --user edit phonecam-agent` (añade `Environment=PHONECAM_DISPLAY_WAIT=SEGUNDOS` bajo `[Service]`) y reinícialo con `systemctl --user restart phonecam-agent`.
 - Comprueba cada 2 segundos si hay un teléfono autorizado por ADB — sondeo local, sin usar red en ningún momento.
 - Al detectar uno nuevo, actúa según `AUTO_MODE` (ver tabla debajo).
 - Al desconectar el teléfono, detiene la captura que estuviera activa y te avisa con una notificación.
@@ -181,7 +188,7 @@ La instalación deja activo un agente (`phonecam agent`, gestionado como servici
 | `webcam` / `mic` / `both` | Arranca ese modo directamente, sin preguntar nada. |
 | `off` | No hace nada automático; el uso manual con `phonecam` sigue disponible igual. |
 
-Con `yad` instalado, además aparece un icono en la bandeja del sistema con accesos directos a: abrir el menú completo, solo webcam, solo micrófono, webcam + micrófono, ver el estado, detener todo, abrir la configuración y salir — esta última opción detiene el servicio de verdad, no solo esconde el icono.
+Con `yad` instalado, además aparece un icono en la bandeja del sistema con accesos directos a: abrir el menú completo, solo webcam, solo micrófono, webcam + micrófono, ver el estado, detener todo, abrir la configuración y salir — esta última opción detiene el servicio de verdad, no solo esconde el icono. Si una captura iniciada desde la bandeja falla, una notificación explica el motivo.
 
 ## Desinstalar
 
@@ -232,7 +239,7 @@ bash tests/run_all.sh
 
 Necesita Bash 4.4 o superior y `python3` con Pillow (`python3-pil`), además de las herramientas habituales de un Linux de escritorio; la lista completa está en [CONTRIBUTING](.github/CONTRIBUTING.md#test-requirements).
 
-La batería cubre la prioridad de los locales, la detección automática, el cambio persistente entre `en`/`es`, el atajo `L`/`l`, el despacho de los menús gráfico y de texto, la detección y selección de cámaras, la validación y lectura de la configuración avanzada, los ciclos de webcam/micrófono/ambos, el enrutado PipeWire/PulseAudio, las comprobaciones de V4L2, la versión mínima de scrcpy, sus rutas de descarga alternativas, la escritura atómica, la gestión de pantalla/estado de energía Android, la seguridad de PID y locks, las barreras de instalación y desinstalación, el agente automático, la ayuda, las rutas de error y las invariantes de los argumentos enviados a la pila de captura. También comprueba visualmente los textos con fuentes Linux, ejecuta el menú interactivo mediante pseudo-TTY y realiza una simulación de uso completa con herramientas externas controladas. `tests/walkthrough_en.sh`, incluido en esa misma ejecución, va un paso más allá: hace recorrer al binario instalado real un ciclo de vida completo sin privilegios de root — máquina limpia, instalación, uso diario, cambio de idioma y desinstalación — y comprueba el texto literal que el script imprime en tiempo real, no solo cómo está montado el catálogo de mensajes a nivel estático. Las pruebas están diseñadas para ejecutarse sin un teléfono físico ni modificar audio o vídeo reales del sistema.
+La batería cubre la prioridad de los locales, la detección automática, el cambio persistente entre `en`/`es`, el atajo `L`/`l`, el despacho de los menús gráfico y de texto, la detección y selección de cámaras, la validación y lectura de la configuración avanzada, los ciclos de webcam/micrófono/ambos, el enrutado PipeWire/PulseAudio, las comprobaciones de V4L2, la versión mínima de scrcpy, sus rutas de descarga alternativas, la escritura atómica, la gestión de pantalla/estado de energía Android, la seguridad de PID y locks, las barreras de instalación y desinstalación, el agente automático, la ayuda, las rutas de error y las invariantes de los argumentos enviados a la pila de captura. También comprueba que los textos de la interfaz caben en sus diálogos y menús de terminal, ejecuta el menú interactivo mediante pseudo-TTY y realiza una simulación de uso completa con herramientas externas controladas. `tests/walkthrough_en.sh`, incluido en esa misma ejecución, va un paso más allá: hace recorrer al binario instalado real un ciclo de vida completo sin privilegios de root — máquina limpia, instalación, uso diario, cambio de idioma y desinstalación — y comprueba el texto literal que el script imprime en tiempo real, no solo cómo está montado el catálogo de mensajes a nivel estático. Las pruebas están diseñadas para ejecutarse sin un teléfono físico ni modificar audio o vídeo reales del sistema.
 
 ## Contribuir
 

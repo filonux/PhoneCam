@@ -114,7 +114,7 @@ check_installed() {
     test -x "$INSTALLED_BIN" && cmp -s "$SCRIPT" "$INSTALLED_BIN" &&
     grep -Fq "Exec=\"$INSTALLED_BIN\" menu" "$DESKTOP_FILE" &&
     grep -Fq 'GenericName[en]=Android phone as webcam and microphone' "$DESKTOP_FILE" &&
-    grep -Fq 'GenericName[es]=Móvil Android como webcam y micrófono' "$DESKTOP_FILE" &&
+    grep -Fq 'GenericName[es]=Teléfono Android como webcam y micrófono' "$DESKTOP_FILE" &&
     grep -Fq 'Comment[en]=Use your Android as a webcam and/or microphone over USB' "$DESKTOP_FILE" &&
     grep -Fq 'Comment[es]=Usa tu Android como webcam y/o micrófono por USB' "$DESKTOP_FILE" &&
     grep -Fq "ExecStart=\"$INSTALLED_BIN\" agent" "$SYSTEMD_SERVICE_FILE" &&

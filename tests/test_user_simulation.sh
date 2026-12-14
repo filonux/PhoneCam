@@ -23,6 +23,7 @@ mkdir -p "$TMP_DIR/home/.config/phonecam" "$TMP_DIR/bin" "$TMP_DIR/run" "$TMP_DI
 export HOME="$TMP_DIR/home" XDG_RUNTIME_DIR="$TMP_DIR/run"
 export PATH="$TMP_DIR/bin:/usr/bin:/bin"
 export DISPLAY=":0"
+export LC_ALL=C   # the first language toggle must start from English whatever the desktop language is
 export SCRCPY_LOG="$TMP_DIR/scrcpy.log"
 export ADB_LOG="$TMP_DIR/adb.log"
 export ADB_STAY_FILE="$TMP_DIR/adb-stay"

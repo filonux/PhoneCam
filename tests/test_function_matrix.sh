@@ -153,6 +153,7 @@ hash -r
 export ZENITY_LOG="$TMP_DIR/zenity.log" NOTIFY_LOG="$TMP_DIR/notify.log" YAD_LOG="$TMP_DIR/yad.log" SYSTEMCTL_LOG="$TMP_DIR/systemctl.log" SUDO_LOG="$TMP_DIR/sudo.log"
 : > "$ZENITY_LOG"; : > "$NOTIFY_LOG"; : > "$YAD_LOG"; : > "$SYSTEMCTL_LOG"; : > "$SUDO_LOG"; : > "$ADB_LOG"; printf '0\n' > "$ADB_STATE_FILE"
 
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 CONF_DIR="$HOME/.config/phonecam"
 CONF_FILE="$CONF_DIR/phonecam.conf"
@@ -358,11 +359,15 @@ check_eq 'start time of a vanished process is reported silently' '' "$(proc_star
 if proc_start_time 4194999 >/dev/null 2>&1; then fail_case 'start time of a vanished process fails'; else pass_case 'start time of a vanished process fails'; fi
 printf '%s\n' protected > "$TMP_DIR/pid-target"; ln -s "$TMP_DIR/pid-target" "$TMP_DIR/pid-link"; write_pidfile "$TMP_DIR/pid-link" "$pid"; if [ "$(cat "$TMP_DIR/pid-target")" = protected ] && [ ! -L "$TMP_DIR/pid-link" ] && [ "$(pidfile_pid "$TMP_DIR/pid-link")" = "$pid" ]; then pass_case 'pidfile replaces symlink without touching target'; else fail_case 'pidfile replaces symlink without touching target'; fi
 printf '%s\n' keep > "$TMP_DIR/atomic-dir-target"; mkdir "$TMP_DIR/atomic-dir"; if printf '%s\n' blocked | atomic_write_file "$TMP_DIR/atomic-dir" 600 2>/dev/null; then fail_case 'atomic writer rejects directory destination'; else pass_case 'atomic writer rejects directory destination'; fi; check 'atomic writer leaves directory intact' test -d "$TMP_DIR/atomic-dir"
-printf '%s\n' "CAMERA_FACING='back'" > "$CONF_FILE"; set_config CAMERA_FACING 'C:\\camera\\test'; source "$CONF_FILE"; check 'config preserves backslashes' test "$CAMERA_FACING" = 'C:\\camera\\test'
+printf '%s\n' "CAMERA_FACING='back'" > "$CONF_FILE"; set_config CAMERA_FACING 'C:\\camera\\test'
+# shellcheck disable=SC1090  # the config file is written by the code under test
+source "$CONF_FILE"; check 'config preserves backslashes' test "$CAMERA_FACING" = 'C:\\camera\\test'
 set_config CAMERA_FACING 'back'; printf '%s\n' "CAMERA_FACING='old # literal'" > "$CONF_FILE"; set_config CAMERA_FACING 'new'; check 'config does not mistake hash inside value for comment' grep -Fxq "CAMERA_FACING='new'" "$CONF_FILE"
 printf '%s\n' "CAMERA_FACING='old'  # keep this comment" > "$CONF_FILE"; set_config CAMERA_FACING 'new'; check 'config preserves real inline comment' grep -Fx "CAMERA_FACING='new'  # keep this comment" "$CONF_FILE"
 printf '%s\n' 'CAMERA_FACING="back"  # keep double-quoted comment' > "$CONF_FILE"; set_config CAMERA_FACING 'new'; check 'config preserves double-quoted inline comment' grep -Fx "CAMERA_FACING='new'  # keep double-quoted comment" "$CONF_FILE"
-set_config CAMERA_FACING "O'Brien"; source "$CONF_FILE"; check 'config preserves single quote in value' test "$CAMERA_FACING" = "O'Brien"
+set_config CAMERA_FACING "O'Brien"
+# shellcheck disable=SC1090  # the config file is written by the code under test
+source "$CONF_FILE"; check 'config preserves single quote in value' test "$CAMERA_FACING" = "O'Brien"
 printf '%s\n' "CAMERA_FACING='one'" "CAMERA_FACING='two'" > "$CONF_FILE"; set_config CAMERA_FACING 'new'; check 'config updates duplicate keys consistently' test "$(grep -c '^CAMERA_FACING=' "$CONF_FILE")" -eq 2 && ! grep -Fq "CAMERA_FACING='one'" "$CONF_FILE" && ! grep -Fq "CAMERA_FACING='two'" "$CONF_FILE"
 chmod 640 "$CONF_FILE"; set_config CAMERA_FPS '60'; check 'config preserves existing mode' bash -c '[ "$(stat -c %a "$1")" = 640 ]' _ "$CONF_FILE"
 printf '%s\n' protected-config > "$TMP_DIR/config-target"; ln -sf "$TMP_DIR/config-target" "$CONF_FILE"; set_config CAMERA_FPS '45'; check 'config replaces destination symlink safely' test ! -L "$CONF_FILE" && test "$(cat "$TMP_DIR/config-target")" = protected-config && grep -Fq "CAMERA_FPS='45'" "$CONF_FILE"
@@ -418,6 +423,12 @@ rm -f "$TMP_DIR/node fifo"
 # GUI forms must parse stable machine values regardless of translated labels.
 export ZENITY_CHOICE=2
 CAMERA_ID=''; choose_camera_gui >/dev/null 2>&1
+# Real scrcpy indents each camera line: neither the indentation nor the option may reach the Details column.
+: > "$ZENITY_LOG"
+( phone_camera_list(){ printf '    --camera-id=0    (back, 4000x3000)\n'; }; have_gui(){ return 0; }; choose_camera_gui >/dev/null 2>&1 )
+check 'camera rows carry the trimmed description' grep -Fq ' 0 (back, 4000x3000)' "$ZENITY_LOG"
+bad_id_rc=0; ( have_gui(){ return 1; }; printf 'abc\n' | choose_camera_gui >/dev/null 2>&1 ) || bad_id_rc=$?
+check 'an invalid camera ID fails' test "$bad_id_rc" -eq 1
 check_eq 'camera chooser stores selected id' 2 "$CAMERA_ID"
 CURRENT_LANG=en
 advanced_settings_gui >/dev/null 2>&1
@@ -478,6 +489,7 @@ PID_ONLY="$TMP_DIR/pid-only"; printf '%s %s\n' "$BASHPID" "$(proc_start_time "$B
 if use_color; then fail_case 'stdout is non-colour in non-TTY'; else pass_case 'stdout is non-colour in non-TTY'; fi
 if use_color_err; then fail_case 'stderr is non-colour in non-TTY'; else pass_case 'stderr is non-colour in non-TTY'; fi
 # Colour mode must print the text literally: a backslash in a log line or path is not an escape sequence.
+ORIGINAL_USE_COLOR=$(declare -f use_color use_color_err)
 use_color() { :; }; use_color_err() { :; }
 color_text='C:\temp\new 100%\n'; color_esc=$'\e'
 check_eq 'info keeps backslashes in colour mode' "${color_esc}[34mℹ${color_esc}[0m $color_text" "$(info "$color_text")"
@@ -485,7 +497,7 @@ check_eq 'ok keeps backslashes in colour mode' "${color_esc}[32m✓${color_esc}[
 check_eq 'warn keeps backslashes in colour mode' "${color_esc}[33m⚠${color_esc}[0m $color_text" "$(warn "$color_text")"
 check_eq 'err keeps backslashes in colour mode' "${color_esc}[31m✗${color_esc}[0m $color_text" "$(err "$color_text" 2>&1)"
 check_eq 'hdr keeps backslashes in colour mode' "${color_esc}[1m${color_text}${color_esc}[0m" "$(hdr "$color_text")"
-unset -f use_color use_color_err
+eval "$ORIGINAL_USE_COLOR"
 NONINTERACTIVE=1; check 'ask_yn noninteractive yes' ask_yn 'x' y; if ask_yn 'x' n; then fail_case 'ask_yn noninteractive no'; else pass_case 'ask_yn noninteractive no'; fi
 CURRENT_LANG=en
 mv() { return 1; }
@@ -642,7 +654,9 @@ if validate_scrcpy_archive "$TMP_DIR/odd-backslash.tar.gz" >/dev/null 2>&1; then
 FAKE_ARCHIVE="$TMP_DIR/scrcpy-linux-x86_64-v3.0.tar.gz"; export FAKE_ARCHIVE;
 
 # Startup failures must not orphan capture processes.
-SCRCPY_BUSY=1
+# Exported on purpose: the fake scrcpy reads SCRCPY_BUSY from its environment and then spins instead of sleeping,
+# so it ends the moment it gets SIGTERM (a sleeping one answers ~0.7 s late, when its `sleep` returns).
+export SCRCPY_BUSY=1
 ORIGINAL_WRITE_PIDFILE=$(declare -f write_pidfile)
 ORIGINAL_ATOMIC_WRITE=$(declare -f atomic_write_file)
 atomic_write_file() { return 1; }
@@ -686,7 +700,7 @@ KEEP_AWAKE=$route_awake
 unset -f write_pidfile route_audio_to_mic
 eval "$ORIGINAL_WRITE_PIDFILE"
 eval "$ORIGINAL_ROUTE_AUDIO"
-SCRCPY_BUSY=0
+export SCRCPY_BUSY=0
 # The route helper can end before the parent records its pidfile (pactl already sees scrcpy's stream): nothing is left to
 # record, so the capture must survive. Only a helper that is still alive and cannot be recorded aborts the start.
 route_audio_to_mic() { return 0; }
@@ -773,17 +787,23 @@ printf '%s\n' "$*" >> "$XDG_OPEN_LOG"
 exit 0
 EOF
 chmod +x "$TMP_DIR/xdgonly/xdg-open"; export XDG_OPEN_LOG="$TMP_DIR/xdg-open.log"; : > "$XDG_OPEN_LOG"; unset VISUAL EDITOR EDITOR; old_path_editor="$PATH"; export PATH="$TMP_DIR/xdgonly"; hash -r; check 'text editor fallback' edit_config; for _i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$XDG_OPEN_LOG" ] && break; /bin/sleep 0.05; done; check 'xdg-open fallback used' test -s "$XDG_OPEN_LOG"; export PATH="$old_path_editor"; hash -r
+# Without a display a graphical editor would fail unseen (stdin redirected: nano must not take the terminal).
+cp "$TMP_DIR/xdgonly/xdg-open" "$TMP_DIR/xdgonly/xed"; : > "$XDG_OPEN_LOG"
+no_display_out="$(DISPLAY='' WAYLAND_DISPLAY='' PATH="$TMP_DIR/xdgonly" edit_config </dev/null 2>&1)"; /bin/sleep 0.3
+check 'no display: no graphical editor is launched' test ! -s "$XDG_OPEN_LOG"
+check 'no display: the file to edit is named' grep -Fq "$CONF_FILE" <<<"$no_display_out"
+rm -f "$TMP_DIR/xdgonly/xed"
 combo=$(combo_with_current front front back); check 'combo current preserved' test "$combo" = 'front|back'
 failing_action(){ echo 'oops'; return 7; }; if run_gui_action failing_action >/dev/null 2>&1; then fail_case 'GUI action propagates failure'; else pass_case 'GUI action propagates failure'; fi; grep -q -- '--error' "$ZENITY_LOG" && pass_case 'GUI action opened error dialog' || fail_case 'GUI action opened error dialog'
 unset -f failing_action
 
 # Agent helper paths.
 run_agent_action true >/dev/null; check 'agent current device' test "$(agent_current_device)" = SERIAL1
-STOP_MARKER="$TMP_DIR/agent-stop"; stop_all(){ : > "$STOP_MARKER"; }; agent_handle_removed_device; check 'agent removal invokes stop' test -f "$STOP_MARKER"; unset -f stop_all
+ORIGINAL_STOP_ALL=$(declare -f stop_all); STOP_MARKER="$TMP_DIR/agent-stop"; stop_all(){ : > "$STOP_MARKER"; }; agent_handle_removed_device; check 'agent removal invokes stop' test -f "$STOP_MARKER"; eval "$ORIGINAL_STOP_ALL"
 agent_tray_icon; for _i in 1 2 3 4 5; do [ -s "$YAD_LOG" ] && break; /bin/sleep 0.05; done; check 'agent tray command emitted' test -s "$YAD_LOG"
 check 'agent tray menu contains no pipe operators' bash -c '! grep -qF -- "|" "$1"' _ "$YAD_LOG"
 TRAY_DIR="$TMP_DIR/bin/phone cam's"; mkdir -p "$TRAY_DIR"; printf '#!/bin/sh\nexit 0\n' > "$TRAY_DIR/phonecam"; chmod +x "$TRAY_DIR/phonecam"; INSTALLED_BIN="$TRAY_DIR/phonecam"; : > "$YAD_LOG"; agent_tray_icon; for _i in 1 2 3 4 5; do [ -s "$YAD_LOG" ] && break; /bin/sleep 0.05; done; tray_line="$(cat "$YAD_LOG")"; expected_tray_path="$(printf '%q' "$INSTALLED_BIN")"; check 'agent tray safely quotes script path' grep -Fq -- "$expected_tray_path menu" <<<"$tray_line"
-AGENT_NEW_MARKER="$TMP_DIR/agent-new"; run_agent_action(){ : > "$AGENT_NEW_MARKER"; }; AUTO_MODE=off; agent_handle_new_device SERIAL1; check 'agent new-device off branch' test ! -f "$AGENT_NEW_MARKER"; unset -f run_agent_action
+ORIGINAL_AGENT_ACTION=$(declare -f run_agent_action); AGENT_NEW_MARKER="$TMP_DIR/agent-new"; run_agent_action(){ : > "$AGENT_NEW_MARKER"; }; AUTO_MODE=off; agent_handle_new_device SERIAL1; check 'agent new-device off branch' test ! -f "$AGENT_NEW_MARKER"; eval "$ORIGINAL_AGENT_ACTION"
 AGENT_LOOP_LOG="$TMP_DIR/agent-loop.log"; AGENT_SEQ="$TMP_DIR/agent-seq"; printf 'SERIAL1\n' > "$AGENT_SEQ"; (
   agent_current_device(){ if [ -s "$AGENT_SEQ" ]; then head -1 "$AGENT_SEQ"; : > "$AGENT_SEQ"; fi; }
   load_config(){ :; }
@@ -848,7 +868,7 @@ check_eq 'agent watcher keeps a capture when a second phone sorts first' 'new B 
 check_eq 'agent watcher follows the other phone once the followed one is unplugged' 'new B removed new A ' "$(agent_sticky_events B 'A B' A A)"
 check_eq 'agent watcher stops after two empty adb answers in a row' 'new removed ' "$(agent_loop_events SERIAL1 - - -)"
 check_eq 'agent watcher starts again when the phone returns after a removal' 'new removed new ' "$(agent_loop_events SERIAL1 - - SERIAL1)"
-agent_watcher_loop_test_cleanup_marker="$TMP_DIR/agent-run"; run_agent_watcher_original=$(declare -f agent_watcher_loop); agent_watcher_loop(){ :; }; run_agent; check 'run_agent writes pidfile' test -f "$PID_AGENT"; unset -f agent_watcher_loop; eval "$run_agent_watcher_original"; rm -f "$PID_AGENT"
+run_agent_watcher_original=$(declare -f agent_watcher_loop); agent_watcher_loop(){ :; }; run_agent; check 'run_agent writes pidfile' test -f "$PID_AGENT"; unset -f agent_watcher_loop; eval "$run_agent_watcher_original"; rm -f "$PID_AGENT"
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

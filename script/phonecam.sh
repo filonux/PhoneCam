@@ -9,7 +9,7 @@
 # shellcheck disable=SC2005  # deliberate: t() prints no trailing newline; echo supplies it
 set -uo pipefail
 
-PHONECAM_VERSION="1.1.0"
+PHONECAM_VERSION="3.6.0"
 
 # ---- Language
 # An exported PHONECAM_LANG (e.g. PHONECAM_LANG=en phonecam status) outranks phonecam.conf;
@@ -28,16 +28,16 @@ load_messages() {
         MSG_EN["$key"]="$en"
         MSG_ES["$key"]="$es"
     done <<'EOF'
-CONF_MISSING	Configuration file %s not found; using defaults.	No existe %s, usando los valores por defecto.
+CONF_MISSING	Configuration file %s not found; using defaults.	No se encontró el archivo de configuración %s; se usarán los valores por defecto.
 CONF_INSTALL_FIRST	Run '%s install' if PhoneCam is not installed yet.	Ejecuta '%s install' si todavía no has instalado PhoneCam.
 TOOLS_MISSING	Missing tools: %s.	Faltan herramientas: %s.
 INSTALL_FIRST	Run '%s install' first.	Ejecuta '%s install' primero.
 SCRCPY_UNAVAILABLE	'scrcpy' is not available in a compatible version (>= 2.3.1 required).	'scrcpy' no está disponible en una versión compatible (se necesita >= 2.3.1).
 SCRCPY_MANUAL	Install it manually: https://github.com/Genymobile/scrcpy/blob/master/doc/linux.md	Instálalo manualmente: https://github.com/Genymobile/scrcpy/blob/master/doc/linux.md
 NO_ADB_PHONE	No authorized phone was detected by ADB.	No se detecta ningún teléfono autorizado por ADB.
-ADB_USB	   - Connect the phone by USB.	   - Conecta el móvil por USB.
-ADB_DEBUG	   - Enable 'USB debugging' in Developer options.	   - Activa 'Depuración USB' en Opciones de desarrollador.
-ADB_ACCEPT	   - Accept the authorization dialog shown on the phone.\n     (enable 'remember this computer' to avoid repeating it).	   - Acepta el diálogo de autorización que aparece en el teléfono.\n     (marca 'recordar en este equipo' para no repetirlo).
+ADB_USB	   - Connect the phone by USB.	   - Conecta el teléfono por USB.
+ADB_DEBUG	   - Enable 'USB debugging' in Developer options.	   - Activa 'Depuración por USB' en Opciones para desarrolladores.
+ADB_ACCEPT	   - Accept the authorization dialog shown on the phone.\n     (select 'Always allow from this computer' to avoid repeating it).	   - Acepta el diálogo de autorización que aparece en el teléfono.\n     (marca 'Permitir siempre desde este ordenador' para no repetirlo).
 ADB_CHECK	   - Check with: adb devices	   - Comprueba con: adb devices
 NO_DEVICE_CHOSEN	No device was selected.	No se ha seleccionado ningún dispositivo.
 MULTI_DEVICE	Multiple devices are connected. Using the first one found: %s	Hay varios dispositivos conectados. Se usará el primero encontrado: %s
@@ -51,7 +51,7 @@ INSTALL_CURL	Install 'curl' now? (requires sudo)	¿Instalar 'curl' ahora? (requi
 NO_STATIC_BUILD	There is no official static scrcpy build for your architecture (%s).	No existe una compilación estática oficial de scrcpy para tu arquitectura (%s).
 SCRCPY_MANUAL_BUILD	Install it manually by following the instructions at: https://github.com/Genymobile/scrcpy/blob/master/doc/linux.md	Instálalo manualmente siguiendo: https://github.com/Genymobile/scrcpy/blob/master/doc/linux.md
 CHECK_SCRCPY_GITHUB	Checking the latest scrcpy release on GitHub...	Consultando la última versión de scrcpy en GitHub...
-SCRCPY_URL_FAIL	Could not obtain the scrcpy download URL (no connection, or GitHub is unreachable?).	No se pudo obtener la URL de descarga de scrcpy (¿sin conexión, o GitHub no está accesible?).
+SCRCPY_URL_FAIL	Could not obtain the scrcpy download URL (no connection, or GitHub is unreachable).	No se pudo obtener la URL de descarga de scrcpy (no hay conexión o no se puede acceder a GitHub).
 SCRCPY_LATEST	Download it manually from: https://github.com/Genymobile/scrcpy/releases/latest	Descárgalo manualmente desde: https://github.com/Genymobile/scrcpy/releases/latest
 SCRCPY_DOWNLOADING	Downloading %s...	Descargando %s...
 SCRCPY_DOWNLOAD_FAIL	scrcpy download failed.	La descarga de scrcpy ha fallado.
@@ -83,9 +83,9 @@ SCRCPY_PROGRESS	Downloading and installing scrcpy...	Descargando e instalando sc
 V4L2_MISSING	%s does not exist. Is the v4l2loopback module loaded?	No existe %s. ¿Está cargado el módulo v4l2loopback?
 V4L2_TEST	   Try: sudo modprobe v4l2loopback	   Prueba: sudo modprobe v4l2loopback
 V4L2_REINSTALL	   or run again: %s install	   o vuelve a ejecutar: %s install
-V4L2_MOK	   If you just installed it and Secure Boot is enabled,\n   you may need to reboot and enroll the MOK key.	   Si acabas de instalar y el equipo tiene Secure Boot activado,\n   puede que necesites reiniciar el equipo y registrar la clave MOK.
+V4L2_MOK	   If you just installed it and Secure Boot is enabled,\n   you may need to reboot and enroll the MOK key.	   Si acabas de instalarlo y el equipo tiene Secure Boot activado,\n   puede que necesites reiniciar el equipo y registrar la clave MOK.
 V4L2_PERMISSION	You do not have write permission for %s.	No tienes permiso de escritura en %s.
-V4L2_GROUP	   You are missing the 'video' group: log out and back in after\n   running '%s install' (or reboot the computer).	   Te falta el grupo 'video': cierra sesión y vuelve a entrar tras\n   ejecutar '%s install' (o reinicia el equipo).
+V4L2_GROUP	   You are not in the 'video' group yet: log out and back in after\n   running '%s install' (or reboot the computer).	   Te falta el grupo 'video': cierra sesión y vuelve a entrar tras\n   ejecutar '%s install' (o reinicia el equipo).
 CREATE_SINK	Creating virtual audio sink '%s'...	Creando la salida de audio virtual '%s'...
 CREATE_SINK_FAIL	Could not create the virtual audio sink '%s' (is PipeWire/PulseAudio running?).	No se pudo crear la salida de audio virtual '%s' (¿PipeWire/PulseAudio está en ejecución?).
 CREATE_MIC	Creating virtual microphone '%s'...	Creando micrófono virtual '%s'...
@@ -117,7 +117,7 @@ ADB_NOT_INSTALLED	'adb' is not installed.	'adb' no está instalado.
 STATUS_INSTALL_ADB	     → Run '%s install' to install it.	     → Ejecuta '%s install' para instalarlo.
 PHONE_CONNECTED	Phone connected via ADB:	Teléfono conectado por ADB:
 PHONE_NOT_AUTH	No authorized phone detected.	Ningún teléfono autorizado detectado.
-STATUS_CONNECT_USB	     → Connect it by USB, enable 'USB debugging' in Developer options\n       and accept the phone's authorization prompt.	     → Conéctalo por USB, activa 'Depuración USB' en Opciones de\n       desarrollador y acepta el aviso de autorización del teléfono.
+STATUS_CONNECT_USB	     → Connect it by USB, enable 'USB debugging' in Developer options\n       and accept the phone's authorization prompt.	     → Conéctalo por USB, activa 'Depuración por USB' en Opciones para\n       desarrolladores y acepta el aviso de autorización del teléfono.
 STATUS_CAPTURE	Capture	Captura
 WEBCAM_ACTIVE_STATUS	Webcam ACTIVE (PID %s) → %s	Webcam ACTIVA (PID %s) → %s
 WEBCAM_INACTIVE	Webcam inactive.	Webcam inactiva.
@@ -134,7 +134,7 @@ MIC_LAZY	Virtual microphone '%s' not created yet (created the first time you use
 CAMERA_LIST_FAIL	Could not get the phone's camera list.	No se pudo obtener la lista de cámaras del teléfono.
 CAMERA_QUERY	Checking available cameras (this may take a few seconds)...	Consultando cámaras disponibles (puede tardar unos segundos)...
 CAMERA_LIST_SHORT_FAIL	Could not get the camera list.	No se pudo obtener la lista de cámaras.
-CAMERA_AUTO_ZENITY	Automatic: use the camera orientation from Settings	Automática: usa la orientación de la cámara definida en Configuración
+CAMERA_AUTO_ZENITY	Automatic: use the camera orientation from Advanced settings	Automática: usa la orientación elegida en Configuración avanzada
 CAMERA_LIST_TEXT	Cameras detected on the phone.\nChoose the one to use as the webcam (saved as default):	Cámaras detectadas en el teléfono.\nElige la que se usará como webcam (se guarda como predeterminada):
 CHOOSE_CAMERA	Choose camera	Elegir cámara
 CAMERA_COL_ID	ID	ID
@@ -153,7 +153,7 @@ CONFIG_PIPE_FIX	Remove it and try again.	Quítalo y vuelve a intentarlo.
 CONFIG_FORMAT_ERR	Configuration not saved: some values have an invalid format.	Configuración no guardada: algunos valores tienen un formato no válido.
 CONFIG_FORMAT_FIX	Nothing was saved. Correct these fields and try again:\n\n%s	No se ha guardado nada. Corrige estos campos y vuelve a intentarlo:\n\n%s
 CONFIG_SAVED	Configuration saved to %s.	Configuración guardada en %s.
-CONFIG_UPDATED	Advanced configuration updated.	Configuración avanzada actualizada.
+CONFIG_UPDATED	Advanced settings updated.	Configuración avanzada actualizada.
 CONFIG_PARTIAL	Some values could not be saved; check the messages above.	Algunos valores no se han podido guardar; revisa los mensajes de arriba.
 HELP_TITLE	How to connect the phone	Cómo conectar el teléfono
 STATUS_CONNECTED	connected	conectado
@@ -161,7 +161,7 @@ STATUS_NOT_DETECTED	not detected	no detectado
 MENU_NO_TTY	No interactive terminal is available, and no usable graphical interface (zenity) was found.	No hay una terminal interactiva disponible, ni una interfaz gráfica (zenity) utilizable.
 MENU_TTY_HINT	Run '%s menu' from a terminal, or install zenity.	Ejecuta '%s menu' desde una terminal, o instala zenity.
 MENU_TITLE	PhoneCam - choose an option:	PhoneCam - elige una opción:
-INVALID_OPTION	Invalid option. Choose a number from the list.	Opción no válida, elige un número de la lista.
+INVALID_OPTION	Invalid option. Choose a number from the list.	Opción no válida. Elige un número de la lista.
 MENU_LANGUAGE	Change language	Cambiar idioma
 MENU_EXIT	Exit	Salir
 MENU_STATUS	View detailed status	Ver estado detallado
@@ -174,7 +174,7 @@ MENU_MIC_START	▶  Start microphone only	▶  Iniciar solo micrófono
 MENU_MIC_STOP	⏹  Stop microphone	⏹  Detener micrófono
 MENU_BOTH	▶▶  Start webcam + microphone	▶▶  Iniciar webcam + micrófono
 MENU_STOP_ALL	⏹⏹  Stop everything	⏹⏹  Detener todo
-MENU_NEED_USB	Requires USB connection and USB debugging	Requiere conexión USB y Depuración USB activada
+MENU_NEED_USB	Requires USB connection and USB debugging	Requiere conexión USB y depuración por USB activada
 MENU_STOP_WEBCAM_DESC	Already active: stops it and releases the camera	Ya está activa: la detiene y libera la cámara
 MENU_STOP_MIC_DESC	Already active: stops it and releases the virtual microphone	Ya está activo: lo detiene y libera el micrófono virtual
 MENU_STOP_ALL_DESC	Stops the webcam and the microphone and releases both devices	Detiene la webcam y el micrófono y libera ambos dispositivos
@@ -197,14 +197,18 @@ LANGUAGE_CURRENT_GUI	Current language: %s	Idioma actual: %s
 LANGUAGE_ENGLISH	English	Inglés
 LANGUAGE_SPANISH	Spanish	Español
 LANG_TOGGLE	Language changed to %s.	Idioma cambiado a %s.
-COLUMN_SERIAL	Serial	Serie
+COLUMN_SERIAL	Serial	Número de serie
 COLUMN_MODE	Mode	Modo
 COLUMN_ACTION	Action	Acción
 COLUMN_DESCRIPTION	Description	Descripción
+BTN_OK	OK	Aceptar
+BTN_CANCEL	Cancel	Cancelar
+BTN_YES	Yes	Sí
+BTN_NO	No	No
 VALIDATE_SIZE	Resolution: use WIDTHxHEIGHT (e.g. 1920x1080) or 'max'.	Resolución: usa el formato ANCHOxALTO (p. ej., 1920x1080) o 'max'.
 VALIDATE_FPS	Camera FPS: must be an integer.	FPS de cámara: debe ser un número entero.
-VALIDATE_BITRATE	Audio bitrate: a number followed by K or M, e.g. 192K.	Bitrate de audio: un número seguido de K o M, p. ej. 192K.
-CONNECTION_HELP	1) On the phone: Settings → About phone → tap 'Build number' 7 times to enable Developer options.\n2) Open Developer options and enable 'USB debugging'.\n3) Connect the phone to the PC with a USB data cable (not charge-only).\n4) Accept 'Allow USB debugging' on the phone and enable 'Remember this computer'.\n5) Return here and choose 'Start webcam only', 'Start microphone only' or 'Start webcam + microphone'.	1) En el teléfono: Ajustes → Acerca del teléfono → toca 7 veces sobre 'Número de compilación' para activar Opciones de desarrollador.\n2) Entra en Opciones de desarrollador y activa 'Depuración USB'.\n3) Conecta el teléfono al PC con un cable USB de datos (no solo de carga).\n4) Acepta en el teléfono el aviso 'Permitir depuración USB' y marca 'Recordar en este equipo' para no repetirlo cada vez.\n5) Vuelve aquí y elige 'Iniciar solo webcam', 'Iniciar solo micrófono' o 'Iniciar webcam + micrófono'.
+VALIDATE_BITRATE	Audio bitrate: a number followed by K or M, e.g. 192K.	Bitrate de audio: un número seguido de K o M, p. ej., 192K.
+CONNECTION_HELP	1) On the phone: Settings → About phone → tap 'Build number' 7 times to enable Developer options.\n2) Open Developer options and enable 'USB debugging'.\n3) Connect the phone to the PC with a USB data cable (not charge-only).\n4) On the phone, accept the 'Allow USB debugging' prompt and select 'Always allow from this computer' so you do not have to repeat it.\n5) Return here and choose 'Start webcam only', 'Start microphone only' or 'Start webcam + microphone'.	1) En el teléfono: Ajustes → Información del teléfono → toca 7 veces sobre 'Número de compilación' para activar las Opciones para desarrolladores.\n2) Entra en Opciones para desarrolladores y activa 'Depuración por USB'.\n3) Conecta el teléfono al PC con un cable USB de datos (no solo de carga).\n4) Acepta en el teléfono el aviso 'Permitir depuración por USB' y marca 'Permitir siempre desde este ordenador' para no repetirlo cada vez.\n5) Vuelve aquí y elige 'Iniciar solo webcam', 'Iniciar solo micrófono' o 'Iniciar webcam + micrófono'.
 GUI_ADB_MISSING	The 'adb' tool is missing.\n\nOpen a terminal and run:\n<tt>%s install</tt>	Falta la herramienta 'adb'.\n\nAbre una terminal y ejecuta:\n<tt>%s install</tt>
 GUI_SCRCPY_PREP_FAIL	Could not prepare 'scrcpy' automatically.\n\nInstall it manually, then reopen PhoneCam:\nhttps://github.com/Genymobile/scrcpy/blob/master/doc/linux.md	No se pudo preparar 'scrcpy' automáticamente.\n\nInstálalo manualmente y vuelve a abrir PhoneCam:\nhttps://github.com/Genymobile/scrcpy/blob/master/doc/linux.md
 STATUS_DIALOG	PhoneCam status	Estado de PhoneCam
@@ -215,7 +219,7 @@ AGENT_BOTH	Phone detected. Starting webcam + microphone...	Teléfono detectado. 
 AGENT_NO_ZENITY	Run 'phonecam menu' to choose a mode.	Ejecuta 'phonecam menu' para elegir un modo.
 AGENT_ALREADY	Another PhoneCam agent is already running.	Ya hay otro agente de PhoneCam en ejecución.
 AGENT_DISPLAY_FOUND	Graphical session found after %s s.	Sesión gráfica encontrada tras %s s.
-AGENT_DISPLAY_MISSING	No graphical session after %s s: no tray icon or phone dialog. In a graphical terminal run: systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XAUTHORITY && systemctl --user restart phonecam-agent	No hay sesión gráfica tras %s s: no habrá icono de bandeja ni diálogo al conectar el teléfono. En un terminal gráfico ejecuta: systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XAUTHORITY && systemctl --user restart phonecam-agent
+AGENT_DISPLAY_MISSING	No graphical session after %s s: no tray icon or phone dialog. From a terminal in your desktop session, run: systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XAUTHORITY && systemctl --user restart phonecam-agent	No hay sesión gráfica tras %s s: no habrá icono de bandeja ni diálogo al conectar el teléfono. Desde una terminal de tu sesión gráfica ejecuta: systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XAUTHORITY && systemctl --user restart phonecam-agent
 PHONE_CONNECTED_NOTIFY	Phone connected	Teléfono conectado
 PHONE_DISCONNECTED	Phone disconnected. Stopping capture...	Teléfono desconectado. Deteniendo captura...
 TRAY_OPEN	Open full menu	Abrir menú completo
@@ -230,13 +234,13 @@ TRAY_EXIT	Exit	Salir
 INSTALL_ROOT	Do not run this installer as root. 'sudo' will be requested only when needed.	No ejecutes este instalador como root. Se pedirá 'sudo' solo cuando haga falta.
 INSTALL_TITLE	PhoneCam - installer (phone as webcam/microphone)	PhoneCam - instalador (teléfono como webcam/micrófono)
 APT_UNAVAILABLE	This installer uses 'apt', which is not available on this system.	Este instalador usa 'apt' y no está disponible en este sistema.
-APT_OS	PhoneCam is designed for Linux Mint / Ubuntu / Debian. On other distributions,\n  install the dependencies manually (adb, v4l2loopback, pipewire, zenity,\n  scrcpy >= 2.3.1) and run this script with 'source' to skip the installer, or\n  adapt this section to your package manager.	PhoneCam está pensado para Linux Mint / Ubuntu / Debian. En otras\n  distribuciones instala las dependencias a mano (adb, v4l2loopback, pipewire,\n  zenity, scrcpy >= 2.3.1) y ejecuta este script con 'source' para saltarte el\n  instalador, o adapta esta sección a tu gestor de paquetes.
+APT_OS	PhoneCam is designed for Linux Mint / Ubuntu / Debian. On other distributions,\n  install the dependencies manually (adb, v4l2loopback, pipewire, zenity,\n  scrcpy >= 2.3.1) and use the script without 'install' (for example\n  './phonecam.sh menu'), or adapt this section to your package manager.	PhoneCam está pensado para Linux Mint / Ubuntu / Debian. En otras\n  distribuciones instala las dependencias a mano (adb, v4l2loopback, pipewire,\n  zenity, scrcpy >= 2.3.1) y usa el script sin 'install' (por ejemplo\n  './phonecam.sh menu'), o adapta esta sección a tu gestor de paquetes.
 INSTALL_QUESTION	Install system dependencies and configure PhoneCam now?	¿Instalar dependencias del sistema y configurar PhoneCam ahora?
 INSTALL_CANCELLED	Installation cancelled.	Instalación cancelada.
 INSTALLING_PACKAGES	Installing system dependencies (your sudo password will be requested)...	Instalando dependencias del sistema (se pedirá la contraseña de sudo)...
 APT_UPDATE_FAIL	Could not run 'apt update'. Check your network connection and repositories.	No se pudo ejecutar 'apt update'. Revisa la conexión de red y los repositorios.
 INSTALL_ABORT	Installation aborted.	Instalación abortada.
-KERNEL_HEADERS_FALLBACK	linux-headers-%s was not found in the repositories; trying linux-headers-generic.	No se encontró linux-headers-%s en los repos; probando linux-headers-generic.
+KERNEL_HEADERS_FALLBACK	linux-headers-%s was not found in the repositories; trying linux-headers-generic.	No se encontró linux-headers-%s en los repositorios; se probará con linux-headers-generic.
 KERNEL_HEADERS_WARN	If the running kernel does not match the latest repository kernel,\n  v4l2loopback may not compile correctly until you reboot into the updated\n  kernel.	Si el kernel en ejecución no coincide con el más reciente del repositorio,\n  puede que v4l2loopback no compile bien hasta que reinicies con el kernel\n  actualizado.
 APT_INSTALL_FAIL	One or more packages failed to install (see the apt messages above).	Falló la instalación de uno o más paquetes (ver mensajes de apt arriba).
 PKGS_INSTALLED	Packages installed.	Paquetes instalados.
@@ -244,7 +248,7 @@ SCRCPY_PREP_INSTALL	Preparing scrcpy (version 2.3.1 or newer is required)...	Pre
 SCRCPY_INSTALL_WARN	Could not install scrcpy automatically during installation.	No se pudo instalar scrcpy automáticamente durante la instalación.
 SCRCPY_INSTALL_RETRY	You can try again later from the menu, or install it manually:	Puedes intentarlo de nuevo más tarde desde el menú, o instalarlo a mano:
 SECURE_BOOT	Secure Boot is enabled on this computer.	Secure Boot está activado en este equipo.
-MOK_WARN	If this is the first kernel module compiled through DKMS (v4l2loopback), a\n  blue 'MOK Management' screen may appear on the next boot: you will need to\n  enroll the new key so the kernel accepts the module. Follow the on-screen\n  instructions.	Si es la primera vez que se compila un módulo de kernel vía DKMS\n  (v4l2loopback), es posible que en el próximo arranque aparezca la pantalla\n  azul 'MOK Management': tendrás que enrolar la clave nueva para que el kernel\n  acepte cargar el módulo. Sigue las instrucciones en pantalla.
+MOK_WARN	If apt asked you for a Secure Boot password, the next boot will show a blue\n  'Perform MOK management' screen: choose 'Enroll MOK', then 'Continue' and\n  'Yes', and type that same password. Until you do, the kernel rejects the\n  v4l2loopback module.	Si apt te pidió una contraseña para Secure Boot, en el próximo arranque\n  aparecerá la pantalla azul 'Perform MOK management': elige 'Enroll MOK',\n  luego 'Continue' y 'Yes', y escribe esa misma contraseña. Mientras no lo\n  hagas, el kernel rechaza el módulo v4l2loopback.
 GROUP_ADDED	Added to group '%s'.	Añadido al grupo '%s'.
 GROUP_ADD_FAIL	Could not add the user to group '%s'.	No se pudo añadir el usuario al grupo '%s'.
 V4L2_SETUP	Configuring v4l2loopback (virtual webcam)...	Configurando v4l2loopback (webcam virtual)...
@@ -257,10 +261,10 @@ V4L2_FREE_HINT	Free a device or adjust V4L2_NR_DEFAULT in the script and try aga
 V4L2_CONFIG_WRITE_FAIL	Could not write the v4l2loopback configuration to /etc (permissions, full disk, or another problem).	No se pudo escribir la configuración de v4l2loopback en /etc (¿permisos, disco lleno?).
 V4L2_REBOOT_WARN	The webcam may work now, but it will not survive a reboot.	La webcam puede funcionar ahora, pero no sobrevivirá a un reinicio.
 V4L2_RELOAD	v4l2loopback was already loaded; it will be reloaded with PhoneCam's configuration.	v4l2loopback ya estaba cargado; se recargará con la configuración de PhoneCam.
-V4L2_UNLOAD_FAIL	Could not unload it (it may be in use). Reboot if anything fails.	No se pudo descargar (puede estar en uso). Reinicia si algo falla.
+V4L2_UNLOAD_FAIL	Could not unload it (it may be in use). Reboot if anything fails.	No se pudo descargar el módulo (puede estar en uso). Reinicia si algo falla.
 V4L2_LOAD_FAIL	Could not load v4l2loopback right now (you may need to reboot).	No se pudo cargar v4l2loopback ahora mismo (puede que necesites reiniciar).
 V4L2_CREATED	Virtual webcam created at /dev/video%s	Webcam virtual creada en /dev/video%s
-V4L2_NOT_YET	/dev/video%s does not appear yet. Reboot if it persists after installation.	/dev/video%s no aparece todavía. Reinicia el equipo si persiste tras la instalación.
+V4L2_NOT_YET	/dev/video%s does not appear yet. If it is still missing after the installation, reboot the computer.	/dev/video%s no aparece todavía. Reinicia el equipo si persiste tras la instalación.
 INSTALLING_PHONECAM	Installing PhoneCam in %s...	Instalando PhoneCam en %s...
 INSTALLED_COPY	The installed copy is already running; nothing to copy.	Ya se está ejecutando la copia instalada; no hace falta copiar.
 INSTALL_COPY_FAIL	Could not copy the script to %s.	No se pudo copiar el script a %s.
@@ -269,7 +273,7 @@ SCRIPT_INSTALLED	Script installed.	Script instalado.
 PATH_ADDED	~/.local/bin was added to PATH in ~/.profile (effective at the next login).	Se añadió ~/.local/bin al PATH en ~/.profile (aplica al iniciar sesión de nuevo).
 PROFILE_ADDED	Added by the PhoneCam installer	Añadido por el instalador de PhoneCam
 CONFIG_CREATED	Configuration created at %s	Configuración creada en %s
-CONFIG_TEMPLATE	# =============================================================\n#  PhoneCam - configuration\n#  You can edit this file manually or with: phonecam config\n# =============================================================\n\n# ---------- Camera selection ----------\n# CAMERA_ID empty = use CAMERA_FACING to select automatically.\n# A camera selected from the menu ("Choose camera") is stored here and\n# its --camera-id takes priority over CAMERA_FACING.\nCAMERA_ID=""\nCAMERA_FACING="back"        # back | front | external\nCAMERA_SIZE=""              # empty = phone's maximum declared resolution\nCAMERA_FPS="30"\n\n# ---------- Video quality profile ----------\n# balanced -> H.264, high bitrate, minimum latency (recommended for video calls)\n# max      -> H.265, higher bitrate, better quality, slightly more decoder latency\nVIDEO_QUALITY_PROFILE="balanced"\nVIDEO_BITRATE_BALANCED="20M"\nVIDEO_BITRATE_MAX="30M"\n\n# ---------- Audio (phone microphone) ----------\nAUDIO_CODEC="opus"          # opus | aac | flac | raw\nAUDIO_BITRATE="192K"\nAUDIO_SOURCE="mic"          # mic | mic-unprocessed | mic-voice-communication | mic-voice-recognition | mic-camcorder (all but mic: scrcpy 3.2+)\n\n# ---------- Virtual video device (v4l2loopback) ----------\nV4L2_DEVICE="/dev/video%s"\n\n# ---------- Virtual audio devices (PipeWire / PulseAudio) ----------\nMIC_SINK_NAME="PhoneMicSink"\nMIC_SOURCE_NAME="PhoneMic"\n\n# ---------- Interface language ----------\n# auto -> use Spanish if the system locale is Spanish; English otherwise\n# en / es -> force that language\nPHONECAM_LANG="auto"\n\n# ---------- Auto-start when the USB phone connects ----------\n# ask -> ask which mode to start\n# webcam / mic / both -> start that mode automatically without asking\n# off -> do nothing automatically (manual use with "phonecam")\nAUTO_MODE="ask"\n\n# ---------- Phone behavior while in use ----------\nTURN_SCREEN_OFF="false"     # turn off the phone screen when capture starts\nKEEP_AWAKE="true"           # keep the phone awake while capturing	# =============================================================\n#  PhoneCam - configuración\n#  Puedes editar este archivo a mano o con: phonecam config\n# =============================================================\n\n# ---------- Selección de cámara ----------\n# CAMERA_ID vacío = se usa CAMERA_FACING para elegir automáticamente.\n# Si eliges una cámara desde el menú ("Elegir cámara"), se guarda aquí y\n# su --camera-id tiene prioridad sobre CAMERA_FACING.\nCAMERA_ID=""\nCAMERA_FACING="back"        # back | front | external\nCAMERA_SIZE=""              # vacío = resolución máxima declarada por el teléfono\nCAMERA_FPS="30"\n\n# ---------- Perfil de calidad de vídeo ----------\n# balanced -> H.264, bitrate alto, mínima latencia (recomendado para videollamadas)\n# max      -> H.265, mayor bitrate, mejor calidad, algo más de latencia de decodificación\nVIDEO_QUALITY_PROFILE="balanced"\nVIDEO_BITRATE_BALANCED="20M"\nVIDEO_BITRATE_MAX="30M"\n\n# ---------- Audio (micrófono del teléfono) ----------\nAUDIO_CODEC="opus"          # opus | aac | flac | raw\nAUDIO_BITRATE="192K"\nAUDIO_SOURCE="mic"          # mic | mic-unprocessed | mic-voice-communication | mic-voice-recognition | mic-camcorder (todas menos mic: scrcpy 3.2+)\n\n# ---------- Dispositivo de vídeo virtual (v4l2loopback) ----------\nV4L2_DEVICE="/dev/video%s"\n\n# ---------- Dispositivos de audio virtuales (PipeWire / PulseAudio) ----------\nMIC_SINK_NAME="PhoneMicSink"\nMIC_SOURCE_NAME="PhoneMic"\n\n# ---------- Idioma de la interfaz ----------\n# auto -> usa español si el locale del sistema es español; inglés en cualquier otro caso\n# en / es -> fuerza ese idioma\nPHONECAM_LANG="auto"\n\n# ---------- Autoarranque al conectar el USB ----------\n# ask -> pregunta qué modo iniciar\n# webcam / mic / both -> inicia ese modo automáticamente sin preguntar\n# off -> no hace nada automático (solo uso manual con "phonecam")\nAUTO_MODE="ask"\n\n# ---------- Comportamiento del teléfono mientras está en uso ----------\nTURN_SCREEN_OFF="false"     # apaga la pantalla del móvil al iniciar la captura\nKEEP_AWAKE="true"           # mantiene despierto el móvil mientras captura
+CONFIG_TEMPLATE	# =============================================================\n#  PhoneCam - configuration\n#  You can edit this file manually or with: phonecam config\n# =============================================================\n\n# ---------- Camera selection ----------\n# CAMERA_ID empty = use CAMERA_FACING to select automatically.\n# A camera selected from the menu ("Choose camera") is stored here and\n# its --camera-id takes priority over CAMERA_FACING.\nCAMERA_ID=""\nCAMERA_FACING="back"        # back | front | external\nCAMERA_SIZE=""              # empty = phone's maximum declared resolution\nCAMERA_FPS="30"\n\n# ---------- Video quality profile ----------\n# balanced -> H.264, high bitrate, minimum latency (recommended for video calls)\n# max      -> H.265, higher bitrate, better quality, slightly more decoder latency\nVIDEO_QUALITY_PROFILE="balanced"\nVIDEO_BITRATE_BALANCED="20M"\nVIDEO_BITRATE_MAX="30M"\n\n# ---------- Audio (phone microphone) ----------\nAUDIO_CODEC="opus"          # opus | aac | flac | raw\nAUDIO_BITRATE="192K"\nAUDIO_SOURCE="mic"          # mic | mic-unprocessed | mic-voice-communication | mic-voice-recognition | mic-camcorder (all but mic: scrcpy 3.2+)\n\n# ---------- Virtual video device (v4l2loopback) ----------\nV4L2_DEVICE="/dev/video%s"\n\n# ---------- Virtual audio devices (PipeWire / PulseAudio) ----------\nMIC_SINK_NAME="PhoneMicSink"\nMIC_SOURCE_NAME="PhoneMic"\n\n# ---------- Interface language ----------\n# auto -> use Spanish if the system locale is Spanish; English otherwise\n# en / es -> force that language\nPHONECAM_LANG="auto"\n\n# ---------- Automatic mode when the phone is connected by USB ----------\n# ask -> ask which mode to start\n# webcam / mic / both -> start that mode automatically without asking\n# off -> do nothing automatically (manual use with "phonecam")\nAUTO_MODE="ask"\n\n# ---------- Phone behavior while in use ----------\nTURN_SCREEN_OFF="false"     # turn off the phone screen when capture starts\nKEEP_AWAKE="true"           # keep the phone awake while capturing	# =============================================================\n#  PhoneCam - configuración\n#  Puedes editar este archivo a mano o con: phonecam config\n# =============================================================\n\n# ---------- Selección de cámara ----------\n# CAMERA_ID vacío = se usa CAMERA_FACING para elegir automáticamente.\n# Si eliges una cámara desde el menú ("Elegir cámara"), se guarda aquí y\n# su --camera-id tiene prioridad sobre CAMERA_FACING.\nCAMERA_ID=""\nCAMERA_FACING="back"        # back | front | external\nCAMERA_SIZE=""              # vacío = resolución máxima declarada por el teléfono\nCAMERA_FPS="30"\n\n# ---------- Perfil de calidad de vídeo ----------\n# balanced -> H.264, bitrate alto, mínima latencia (recomendado para videollamadas)\n# max      -> H.265, mayor bitrate, mejor calidad, algo más de latencia de decodificación\nVIDEO_QUALITY_PROFILE="balanced"\nVIDEO_BITRATE_BALANCED="20M"\nVIDEO_BITRATE_MAX="30M"\n\n# ---------- Audio (micrófono del teléfono) ----------\nAUDIO_CODEC="opus"          # opus | aac | flac | raw\nAUDIO_BITRATE="192K"\nAUDIO_SOURCE="mic"          # mic | mic-unprocessed | mic-voice-communication | mic-voice-recognition | mic-camcorder (todas menos mic: scrcpy 3.2+)\n\n# ---------- Dispositivo de vídeo virtual (v4l2loopback) ----------\nV4L2_DEVICE="/dev/video%s"\n\n# ---------- Dispositivos de audio virtuales (PipeWire / PulseAudio) ----------\nMIC_SINK_NAME="PhoneMicSink"\nMIC_SOURCE_NAME="PhoneMic"\n\n# ---------- Idioma de la interfaz ----------\n# auto -> usa español si el locale del sistema es español; inglés en cualquier otro caso\n# en / es -> fuerza ese idioma\nPHONECAM_LANG="auto"\n\n# ---------- Modo automático al conectar el teléfono por USB ----------\n# ask -> pregunta qué modo iniciar\n# webcam / mic / both -> inicia ese modo automáticamente sin preguntar\n# off -> no hace nada automático (solo uso manual con "phonecam")\nAUTO_MODE="ask"\n\n# ---------- Comportamiento del teléfono mientras está en uso ----------\nTURN_SCREEN_OFF="false"     # apaga la pantalla del teléfono al iniciar la captura\nKEEP_AWAKE="true"           # mantiene despierto el teléfono mientras captura
 CONFIG_EXISTS	An existing configuration was found; it was not overwritten.	Ya existe una configuración previa, no se sobrescribe.
 DESKTOP_CREATED	Application launcher created.	Lanzador de aplicaciones creado.
 AGENT_ENABLED	Automatic startup agent enabled (systemd --user).	Agente de autoarranque activado (systemd --user).
@@ -278,13 +282,13 @@ AGENT_ENABLE_MANUAL	Run manually: systemctl --user enable --now phonecam-agent.s
 INSTALL_COMPLETE	Installation completed.	Instalación completada.
 USAGE_LABEL	Usage:	Uso:
 PHONE_LABEL_INSTALL	On the phone:	En el teléfono:
-PHONE_STEPS	  1) Enable Developer options -> USB debugging.\n  2) Connect it by USB cable and accept the authorization dialog.\n  3) PhoneCam will detect it automatically when connected\n     (mode configured in %s -> AUTO_MODE).	  1) Activa Opciones de desarrollador -> Depuración USB.\n  2) Conéctalo por cable USB y acepta el diálogo de autorización.\n  3) Al conectarlo, PhoneCam lo detectará automáticamente\n     (modo configurado en %s -> AUTO_MODE).
+PHONE_STEPS	  1) Enable Developer options -> USB debugging.\n  2) Connect it by USB cable and accept the authorization dialog.\n  3) PhoneCam will detect it automatically when connected\n     (mode configured in %s -> AUTO_MODE).	  1) Activa Opciones para desarrolladores -> Depuración por USB.\n  2) Conéctalo por cable USB y acepta el diálogo de autorización.\n  3) Al conectarlo, PhoneCam lo detectará automáticamente\n     (modo configurado en %s -> AUTO_MODE).
 RELOGIN_GROUPS	You were added to new groups (video/plugdev).	Se te añadió a nuevos grupos (video/plugdev).
 RELOGIN_NEEDED	You must LOG OUT and back in (or reboot) for them to take effect.	Debes CERRAR SESIÓN y volver a entrar (o reiniciar) para que tengan efecto.
 UNINSTALL_ROOT	Do not run this as root.	No ejecutes esto como root.
 UNINSTALL_TMP_FAIL	Could not create a temporary file in /tmp.	No se pudo crear un archivo temporal en /tmp.
 UNINSTALL_STOP	Stopping active processes...	Deteniendo procesos activos...
-UNINSTALL_AGENT	Stopping the background agent...	Desactivando el agente en segundo plano...
+UNINSTALL_AGENT	Disabling the background agent...	Desactivando el agente en segundo plano...
 UNINSTALL_SCRIPT	Removing installed script...	Eliminando script instalado...
 UNINSTALL_DESKTOP	Removing application launcher...	Eliminando lanzador de aplicaciones...
 UNINSTALL_SCRCPY	Removing scrcpy downloaded by PhoneCam...	Eliminando scrcpy descargado por PhoneCam...
@@ -296,7 +300,7 @@ REVERT_V4L2	To revert the v4l2loopback virtual webcam:	Para revertir la webcam v
 KEEP_PACKAGES	System packages (v4l2loopback-dkms, pipewire...) were not uninstalled because\n  other applications may depend on them. You can remove them manually with apt\n  if you want.	Los paquetes del sistema (v4l2loopback-dkms, pipewire...) no se han\n  desinstalado porque otras aplicaciones pueden depender de ellos. Puedes\n  quitarlos manualmente con apt si quieres.
 UNINSTALL_DONE	PhoneCam uninstalled.	PhoneCam desinstalado.
 USAGE_TITLE	PhoneCam — use your Android as a webcam/microphone via USB (Linux Mint / Cinnamon)	PhoneCam — usa tu Android como webcam/micrófono por USB (Linux Mint / Cinnamon)
-USAGE_INSTALL	Install system dependencies and leave "phonecam" ready\nfor use (use --yes to install without questions)	Instala dependencias del sistema y deja "phonecam" listo para usar\n(acepta --yes para instalar sin preguntas)
+USAGE_INSTALL	Install system dependencies and leave "phonecam" ready\nfor use (use --yes to install without questions)	Instala dependencias del sistema y deja "phonecam" listo para usar\n(usa --yes para instalar sin preguntas)
 USAGE_UNINSTALL	Uninstall PhoneCam (does not touch system packages)	Desinstala PhoneCam (no toca los paquetes del sistema)
 USAGE_MENU	Open the menu (graphical with zenity, text otherwise) [default]	Abre el menú (gráfico si hay zenity, texto si no) [por defecto]
 USAGE_WEBCAM	Start only the phone camera as a webcam	Inicia solo la cámara del teléfono como webcam
@@ -306,7 +310,7 @@ USAGE_STOP	Stop all PhoneCam processes	Detiene todos los procesos de PhoneCam
 USAGE_STATUS	Show current status	Muestra el estado actual
 USAGE_CAMERAS	List phone cameras	Lista las cámaras disponibles en el teléfono
 USAGE_CHOOSE	Choose and save the default camera	Elige y guarda la cámara predeterminada
-USAGE_CONFIG	Open the configuration file in an editor	Abre el archivo de configuración en un editor
+USAGE_CONFIG	Open advanced settings (form with zenity, editor otherwise)	Abre la configuración avanzada (formulario con zenity, editor si no)
 USAGE_HELP	Quick guide: connect and authorize the phone	Guía rápida: cómo conectar y autorizar el teléfono
 USAGE_VERSION	Show the installed version	Muestra la versión instalada
 USAGE_AGENT	(internal, via systemd --user) background agent	(uso interno, vía systemd --user) agente en segundo plano
@@ -314,11 +318,11 @@ USAGE_LANG	Toggle interface language (English / Spanish)	Cambia el idioma de la 
 UNKNOWN_COMMAND	Unknown command: %s	Comando desconocido: %s
 USAGE_COMMAND	Usage: %s <command>	Uso: %s <comando>
 INSTALL_ABORT_RESUME	Installation aborted: run '%s install' again once this is resolved.	Instalación abortada: vuelve a ejecutar '%s install' cuando esté resuelto.
-DESKTOP_GENERIC	Android phone as webcam and microphone	Móvil Android como webcam y micrófono
+DESKTOP_GENERIC	Android phone as webcam and microphone	Teléfono Android como webcam y micrófono
 DESKTOP_COMMENT	Use your Android as a webcam and/or microphone over USB	Usa tu Android como webcam y/o micrófono por USB
 DESKTOP_DESCRIPTION	PhoneCam - USB detection agent and system tray	PhoneCam - agente de detección USB y bandeja del sistema
 ADV_TITLE	PhoneCam — Advanced settings	PhoneCam — Configuración avanzada
-ADV_TEXT	Adjust the settings you need and press OK to save them to %s.\nLeave a text field empty to leave that value unchanged.\nYou can also continue editing the file manually if you prefer.	Ajusta lo que necesites y pulsa Aceptar para guardarlos en %s.\nDeja un campo de texto vacío para no cambiar ese valor.\nTambién puedes seguir editando el archivo a mano si lo prefieres.
+ADV_TEXT	Adjust the settings you need and press OK to save them to %s.\nLeave a text field empty to keep its current value.\nYou can also continue editing the file manually if you prefer.	Ajusta lo que necesites y pulsa Aceptar para guardarlos en %s.\nDeja un campo de texto vacío para no cambiar ese valor.\nTambién puedes seguir editando el archivo a mano si lo prefieres.
 ADV_FACING	Camera orientation	Orientación de la cámara
 ADV_FACING_LOCKED	 [ignored: fixed camera #%s; use 'Choose camera' -> '(auto)' to remove it]	 [ignorado: hay cámara fija #%s; usa 'Elegir cámara' -> '(auto)' para quitarla]
 ADV_SIZE	Camera resolution (empty = unchanged; 'max' = maximum; e.g. 1920x1080; current: %s)	Resolución de cámara (vacío = sin cambios; 'max' = máxima; p. ej., 1920x1080; actual: %s)
@@ -327,7 +331,7 @@ ADV_FPS	Camera FPS (current: %s)	FPS de cámara (actual: %s)
 ADV_PROFILE	Video quality profile	Perfil de calidad de vídeo
 ADV_SOURCE	Audio source	Fuente de audio
 ADV_CODEC	Audio codec	Códec de audio
-ADV_BITRATE	Audio bitrate (current: %s)	Tasa de bits de audio (actual: %s)
+ADV_BITRATE	Audio bitrate (current: %s)	Bitrate de audio (actual: %s)
 ADV_AUTO	Automatic mode when the phone connects	Modo automático al conectar el teléfono
 ADV_SCREEN	Turn off the phone screen when starting	Apagar la pantalla del teléfono al iniciar
 ADV_AWAKE	Keep the phone awake	Mantener el teléfono despierto
@@ -404,11 +408,15 @@ SYSTEMD_SERVICE_FILE="$SYSTEMD_USER_DIR/phonecam-agent.service"
 ICON_FILE="$HOME/.local/share/icons/hicolor/1024x1024/apps/phonecam.png"
 ICON_SOURCE="$(dirname "$SELF_PATH")/../assets/phonecam-icon.png"
 
+# systemd --user (agent, tray) and a first-login desktop leave ~/.local/bin out of PATH, where PhoneCam installs scrcpy.
+if [ -x "$BIN_DIR/scrcpy" ] && [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then PATH="$BIN_DIR:$PATH"; fi
+
 PID_WEBCAM="$RUN_DIR/webcam.pid"
 PID_MIC="$RUN_DIR/mic.pid"
 PID_ROUTE="$RUN_DIR/route.pid"
 PID_AGENT="$RUN_DIR/agent.pid"
 TRAY_PID=""
+TRAY_LANG=""   # language the tray menu was drawn in
 
 V4L2_NR_DEFAULT=42
 V4L2_LABEL="PhoneCam"
@@ -540,7 +548,18 @@ markup_escape() {
     printf '%s' "${s//>/"&gt;"}"
 }
 
-gui_error() { zenity --error --title="PhoneCam" --window-icon="$(window_icon)" --width="$1" --text="$2" 2>/dev/null; }
+# Left alone, zenity takes its button texts from the desktop locale; this sets them in PhoneCam's language.
+# $1 must be the dialog kind: zenity 4 exits 255 if --error, --info or --warning get --cancel-label.
+zenity_dialog() {
+    case "${1:-}" in
+        --error|--info|--warning) zenity "$@" --ok-label="$(t BTN_OK)" ;;
+        --question)               zenity "$@" --ok-label="$(t BTN_YES)" --cancel-label="$(t BTN_NO)" ;;
+        --progress)               zenity "$@" ;;   # shows no buttons
+        *)                        zenity "$@" --ok-label="$(t BTN_OK)" --cancel-label="$(t BTN_CANCEL)" ;;
+    esac
+}
+
+gui_error() { zenity_dialog --error --title="PhoneCam" --window-icon="$(window_icon)" --width="$1" --text="$2" 2>/dev/null; }
 
 # ---- Configuration
 CAMERA_ID=""
@@ -626,7 +645,7 @@ adb_serial() {
     else
         if have_gui; then
             local chosen
-            chosen=$(printf '%s\n' "$list" | zenity --list --title="PhoneCam" \
+            chosen=$(printf '%s\n' "$list" | zenity_dialog --list --title="PhoneCam" \
                 --text="$(t MULTI_DEVICE_CHOOSE)" \
                 --column="$(t COLUMN_SERIAL)" 2>/dev/null)
             [ -n "$chosen" ] && { echo "$chosen"; return 0; }
@@ -781,7 +800,7 @@ run_with_zenity_progress() {
     "$@" &
     local pid=$!
     ( while kill -0 "$pid" 2>/dev/null; do echo "#$text"; sleep 1; done ) \
-        | zenity --progress --pulsate --auto-close --no-cancel \
+        | zenity_dialog --progress --pulsate --auto-close --no-cancel \
             --title="PhoneCam" --window-icon="$(window_icon)" --width=380 \
             --text="$text" 2>/dev/null
     wait "$pid"
@@ -895,7 +914,7 @@ ensure_scrcpy_installed() {
                 return 1
             }
         elif have_gui; then
-            zenity --question --title="PhoneCam" --window-icon="$(window_icon)" --width=460 \
+            zenity_dialog --question --title="PhoneCam" --window-icon="$(window_icon)" --width=460 \
                 --text="$(t GUI_SCRCPY_QUESTION)" \
                 2>/dev/null || { warn "$(t SCRCPY_CANCELLED)"; return 1; }
         else
@@ -1494,11 +1513,11 @@ choose_camera_gui() {
         local rows=("(auto)" "$(t CAMERA_AUTO_ZENITY)") line id desc
         while IFS= read -r line; do
             id=$(echo "$line" | grep -oE 'camera-id=[0-9]+' | cut -d= -f2)
-            desc=$(echo "$line" | sed -E 's/--camera-id=[0-9]+ *//')
+            desc=$(echo "$line" | sed -E 's/^.*--camera-id=[0-9]+ *//')
             rows+=("$id" "$desc")
         done <<< "$raw"
         local chosen
-        chosen=$(zenity --list --title="$(t CHOOSE_CAMERA)" --window-icon="$(window_icon)" \
+        chosen=$(zenity_dialog --list --title="$(t CHOOSE_CAMERA)" --window-icon="$(window_icon)" \
             --width=560 --height=320 \
             --text="$(t CAMERA_LIST_TEXT)" \
             --column="$(t CAMERA_COL_ID)" --column="$(t CAMERA_COL_DETAIL)" "${rows[@]}" 2>/dev/null)
@@ -1523,6 +1542,7 @@ choose_camera_gui() {
             set_config CAMERA_ID "" && ok "$(t CAMERA_AUTO_SAVED)"
         elif [[ ! "$chosen" =~ ^[0-9]+$ ]]; then
             err "$(t CAMERA_ID_INVALID)"
+            return 1
         else
             set_config CAMERA_ID "$chosen" && ok "$(t CAMERA_SAVED "$chosen")"
         fi
@@ -1560,27 +1580,30 @@ set_config() {
 }
 
 edit_config() {
-    if [ -t 0 ] && [ -n "${VISUAL:-}${EDITOR:-}" ]; then
-        local editor_cmd="${VISUAL:-$EDITOR}"
-        local -a editor_arr
-        read -ra editor_arr <<< "$editor_cmd"
-        if [ "${#editor_arr[@]}" -gt 0 ] && command -v "${editor_arr[0]}" >/dev/null 2>&1; then
-            "${editor_arr[@]}" "$CONF_FILE"
-            return
-        fi
+    local candidate
+    local -a editor_arr
+    if [ -t 0 ]; then
+        # VISUAL, then EDITOR; either may carry arguments (EDITOR="code --wait") and one that is not installed does not hide the other.
+        for candidate in "${VISUAL:-}" "${EDITOR:-}"; do
+            read -ra editor_arr <<< "$candidate"
+            if [ "${#editor_arr[@]}" -gt 0 ] && command -v "${editor_arr[0]}" >/dev/null 2>&1; then
+                "${editor_arr[@]}" "$CONF_FILE"
+                return
+            fi
+        done
     fi
 
     local gui_editor
-    for gui_editor in xed gnome-text-editor gedit kate; do
-        if command -v "$gui_editor" >/dev/null 2>&1; then
-            "$gui_editor" "$CONF_FILE" >/dev/null 2>&1 &
-            return
-        fi
-    done
-    if command -v xdg-open >/dev/null 2>&1; then
-        xdg-open "$CONF_FILE" >/dev/null 2>&1 &
-    elif [ -t 0 ] && command -v "${EDITOR:-nano}" >/dev/null 2>&1; then
-        "${EDITOR:-nano}" "$CONF_FILE"
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then   # without a desktop session these fail unseen (SSH, console)
+        for gui_editor in xed gnome-text-editor gedit kate xdg-open; do
+            if command -v "$gui_editor" >/dev/null 2>&1; then
+                "$gui_editor" "$CONF_FILE" >/dev/null 2>&1 &
+                return
+            fi
+        done
+    fi
+    if [ -t 0 ] && command -v nano >/dev/null 2>&1; then
+        nano "$CONF_FILE"
     else
         echo "$(t EDITOR_MISSING "$CONF_FILE")"
         notify "PhoneCam" "$(t EDITOR_MISSING "$CONF_FILE")"
@@ -1619,7 +1642,7 @@ advanced_settings_gui() {
     screen_label="$(t ADV_SCREEN)"
     awake_label="$(t ADV_AWAKE)"
 
-    result=$(zenity --forms --title="$(t ADV_TITLE)" \
+    result=$(zenity_dialog --forms --title="$(t ADV_TITLE)" \
         --window-icon="$(window_icon)" --width=560 \
         --text="$(t ADV_TEXT "$CONF_FILE")" \
         --separator="|" \
@@ -1654,6 +1677,9 @@ advanced_settings_gui() {
         gui_error 460 "$(t CONFIG_PIPE_ERR_GUI)\\n\\n$(t CONFIG_PIPE_FIX)"
         return 1
     fi
+    # GNOME zenity 3.x selects nothing in a drop-down and prints a single space if nobody touches it: it means "unchanged", like an empty field.
+    local i
+    for i in "${!f[@]}"; do if [ "${f[i]}" = " " ]; then f[i]=""; fi; done
     local f_facing="${f[0]}" f_size="${f[1]}" f_fps="${f[2]}" f_profile="${f[3]}" f_asource="${f[4]}" f_codec="${f[5]}" f_abitrate="${f[6]}" f_auto="${f[7]}" f_screenoff="${f[8]}" f_awake="${f[9]}"
 
     local -a field_errors=()
@@ -1708,7 +1734,7 @@ open_config_editor() {
 # ---- Connection help
 show_connection_help() {
     if have_gui; then
-        zenity --info --title="$(t HELP_TITLE)" --window-icon="$(window_icon)" \
+        zenity_dialog --info --title="$(t HELP_TITLE)" --window-icon="$(window_icon)" \
             --width=480 --text="$(t CONNECTION_HELP)" 2>/dev/null
     else
         echo
@@ -1791,7 +1817,7 @@ gui_menu() {
         rows+=("exit" "🚪  $(t MENU_EXIT)" "$(t MENU_EXIT_DESC)")
 
         local choice
-        choice=$(zenity --list --title="PhoneCam" --window-icon="$(window_icon)" \
+        choice=$(zenity_dialog --list --title="PhoneCam" --window-icon="$(window_icon)" \
             --width=720 --height=500 \
             --text="$header" \
             --column="key" --column="$(t COLUMN_ACTION)" --column="$(t COLUMN_DESCRIPTION)" \
@@ -1807,7 +1833,8 @@ gui_menu() {
             both_start)   run_gui_action start_both ;;
             stop_all)     run_gui_action stop_all ;;
             choose_cam)   run_gui_action choose_camera_gui ;;
-            status)       status | zenity --text-info --title="$(t STATUS_DIALOG)" --window-icon="$(window_icon)" --width=560 --height=440 2>/dev/null ;;
+            # 2>&1: err() writes to stderr, and a dialog fed by stdout alone would lose the "adb/pactl not installed" lines.
+            status)       status 2>&1 | zenity_dialog --text-info --title="$(t STATUS_DIALOG)" --window-icon="$(window_icon)" --width=560 --height=440 2>/dev/null ;;
             config)       run_gui_action advanced_settings_gui ;;
             help)         show_connection_help ;;
             language)     toggle_language ;;
@@ -1873,7 +1900,7 @@ cli_menu() {
 }
 
 # ---- Background agent (systemd --user)
-# Like run_gui_action, but failures become a notification.
+# Like run_gui_action, but failures become a notification (agent and tray icon: neither has a terminal).
 run_agent_action() {
     local out rc
     out=$("$@" 2>&1 </dev/null)
@@ -1901,7 +1928,7 @@ agent_handle_new_device() {
                 (
                   flock -n 9 || exit 0
                   local choice
-                  choice=$(zenity --list --title="$(t PHONE_CONNECTED_NOTIFY)" --window-icon="$(window_icon)" \
+                  choice=$(zenity_dialog --list --title="$(t PHONE_CONNECTED_NOTIFY)" --window-icon="$(window_icon)" \
                       --width=420 --height=280 \
                       --text="$(t PHONE_DETECTED "$serial")" \
                       --column="key" --column="$(t COLUMN_MODE)" --hide-column=1 --print-column=1 \
@@ -1925,7 +1952,8 @@ agent_handle_new_device() {
 }
 
 agent_handle_removed_device() {
-    if is_running "$PID_WEBCAM" || is_running "$PID_MIC"; then
+    # scrcpy quits by itself before this poll sees the unplug; only a PID file it left behind shows a capture was cut.
+    if [ -f "$PID_WEBCAM" ] || [ -f "$PID_MIC" ]; then
         notify "PhoneCam" "$(t PHONE_DISCONNECTED)"
     fi
     stop_all >/dev/null 2>&1
@@ -1947,6 +1975,7 @@ agent_watcher_loop() {
         fi
         # restores keep-awake left by an unplug mid-capture
         [ -n "$dev" ] && [ -f "$RUN_DIR/keepawake.saved" ] && phone_keep_awake_stop
+        agent_refresh_language
         last="$dev"
         sleep 2 & wait $!
     done
@@ -1959,11 +1988,11 @@ agent_tray_icon() {
     local self_q menu
     self_q=$(printf '%q' "$self")
     # yad (g_spawn_command_line_async) splits words like a shell but never invokes one, so "|" and "||" arrive as
-    # literal arguments: anything needing a pipe or fallback goes through a hidden subcommand (tray-status, tray-exit).
+    # literal arguments: anything needing more than one plain command goes through a hidden tray-* subcommand.
     menu="$(t TRAY_OPEN)!$self_q menu"
-    menu+=";;$(t TRAY_WEBCAM)!$self_q webcam"
-    menu+=";;$(t TRAY_MIC)!$self_q mic"
-    menu+=";;$(t TRAY_BOTH)!$self_q both"
+    menu+=";;$(t TRAY_WEBCAM)!$self_q tray-webcam"
+    menu+=";;$(t TRAY_MIC)!$self_q tray-mic"
+    menu+=";;$(t TRAY_BOTH)!$self_q tray-both"
     menu+=";;$(t TRAY_STATUS)!$self_q tray-status"
     menu+=";;$(t TRAY_STOP)!$self_q stop"
     menu+=";;$(t TRAY_CONFIG)!$self_q config"
@@ -1976,12 +2005,24 @@ agent_tray_icon() {
         --menu="$menu" \
         --no-middle &
     TRAY_PID=$!
+    TRAY_LANG="$CURRENT_LANG"
 }
 
 # systemd kills yad together with the unit, but an agent started by hand must stop its tray icon itself.
 agent_tray_stop() {
     if [ -n "$TRAY_PID" ] && [ -d "/proc/$TRAY_PID" ]; then kill "$TRAY_PID" 2>/dev/null || true; fi
     TRAY_PID=""
+}
+
+# The tray menu is drawn once, so a language stored later (language toggle, edited config) is applied here: to the notices,
+# and to the tray through a new menu. The config is read in a subshell and silenced first: a broken file must not print an error every 2 s.
+agent_refresh_language() {
+    local stored
+    stored="$(load_language_preference >/dev/null 2>&1; printf '%s' "$CURRENT_LANG")"
+    [ "$stored" = "$CURRENT_LANG" ] || load_language_preference
+    [ -n "$TRAY_PID" ] && [ "$TRAY_LANG" != "$CURRENT_LANG" ] || return 0
+    agent_tray_stop
+    agent_tray_icon
 }
 
 # `systemctl stop` returns 0 for a loaded-but-inactive unit, so an agent started
@@ -2027,6 +2068,7 @@ agent_wait_display() {
     while :; do
         env_out="$(timeout 5 systemctl --user show-environment 2>/dev/null)" || return 1
         while IFS= read -r line; do
+            # shellcheck disable=SC2163  # deliberate: export takes the "NAME=value" string that the regex below has just validated
             [[ "$line" =~ ^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY)=[A-Za-z0-9_./:@+-]+$ ]] && export "$line"
         done <<< "$env_out"
         if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
@@ -2356,7 +2398,7 @@ cmd_uninstall() {
     if [ "$SELF_PATH" = "$INSTALLED_BIN" ] && [ -z "${PHONECAM_UNINSTALL_TMP:-}" ]; then
         local tmp
         tmp="$(mktemp /tmp/phonecam-uninstall.XXXXXX.sh)" || { err "$(t UNINSTALL_TMP_FAIL)"; exit 1; }
-        cp "$INSTALLED_BIN" "$tmp"
+        cp "$INSTALLED_BIN" "$tmp" || { rm -f "$tmp"; err "$(t UNINSTALL_TMP_FAIL)"; exit 1; }   # a half-written copy must never run
         # Re-run from a temp copy (uninstall deletes the script bash may still be reading), via bash so /tmp may be noexec.
         PHONECAM_UNINSTALL_TMP="$tmp" exec bash "$tmp" uninstall
     fi
@@ -2479,7 +2521,9 @@ main() {
         l|lang|language) load_config; toggle_language ;;
         help-connection|ayuda|help-conexion) load_config; show_connection_help ;;
         agent)      load_config; run_agent ;;
-        tray-status) load_config; status | yad --text-info --title="$(t STATUS_DIALOG)" --window-icon="$(window_icon)" --width=480 --height=360 2>/dev/null ;;
+        tray-status) load_config; status 2>&1 | yad --text-info --title="$(t STATUS_DIALOG)" --window-icon="$(window_icon)" --width=480 --height=360 \
+                       --button="$(t BTN_CANCEL):1" --button="$(t BTN_OK):0" 2>/dev/null ;;
+        tray-webcam|tray-mic|tray-both) load_config; run_agent_action "start_${cmd#tray-}" ;;
         tray-exit)  agent_stop ;;
         version|--version) echo "PhoneCam $PHONECAM_VERSION" ;;
         -h|--help|help) load_language_preference; usage ;;

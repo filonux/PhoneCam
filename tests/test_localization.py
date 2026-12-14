@@ -179,6 +179,82 @@ else:
             if literal in en and literal not in es:
                 errors.append(f"technical literal lost in Spanish translation: {key}: {literal}")
 
+    expected_buttons = {"BTN_OK": ("OK", "Aceptar"), "BTN_CANCEL": ("Cancel", "Cancelar"), "BTN_YES": ("Yes", "Sí"), "BTN_NO": ("No", "No")}
+    if {k: catalog.get(k) for k in expected_buttons} != expected_buttons:
+        errors.append("button labels BTN_OK/BTN_CANCEL/BTN_YES/BTN_NO are missing or changed")
+    else:
+        for lang, i in (("EN", 0), ("ES", 1)):   # a text that names a button must name the one its dialog shows
+            if catalog["BTN_OK"][i] not in catalog["ADV_TEXT"][i]:
+                errors.append(f"ADV_TEXT ({lang}) does not name the '{catalog['BTN_OK'][i]}' button of its dialog")
+
+    def dialog_problems(script):
+        """Dialogs that would open with the desktop's button texts: a raw zenity call, or a yad dialog without --button."""
+        body = script[script.find("\nEOF\n", script.find(marker)):]
+        code = "\n".join(l for l in body.splitlines() if not l.lstrip().startswith("#")).replace("\\\n", " ")
+        found = [f"zenity called around zenity_dialog: {m.group(0)}" for m in re.finditer(r"(?<![\w-])zenity\s+--[a-z-]+", code)]
+        for m in re.finditer(r"(?<![\w-])yad\s+--(?!notification)[a-z-]+[^\n]*", code):
+            if '--button="$(t BTN_CANCEL):1"' not in m.group(0) or '--button="$(t BTN_OK):0"' not in m.group(0):
+                found.append(f"yad dialog without PhoneCam's own buttons: {m.group(0)[:70]}")
+        return found
+
+    accented = [k for k, (en, _) in catalog.items() if re.search("[áéíóúñ¿¡]", en, re.I)]
+    if accented:
+        errors.append("Spanish characters in the English column: " + ", ".join(accented))
+
+    # The "remember this PC" checkbox of Android's USB debugging prompt, quoted exactly as the phone shows it.
+    android_label = ("Always allow from this computer", "Permitir siempre desde este ordenador")
+    for key in ("ADB_ACCEPT", "CONNECTION_HELP"):
+        if any(label not in value for label, value in zip(android_label, catalog[key])):
+            errors.append(f"{key} does not quote Android's checkbox label")
+    for path, label in zip((README, README_ES), android_label):
+        if label not in path.read_text(encoding="utf-8"):
+            errors.append(f"{path.name} does not quote Android's checkbox label")
+    old_label = re.compile("remember this computer|recordar en este equipo", re.I)
+    if any(old_label.search(t) for t in (text, README.read_text(encoding="utf-8"), README_ES.read_text(encoding="utf-8"))):
+        errors.append("a label Android does not show is still quoted")
+    # A validation message names its form field with the same words as the field's label, so the error maps to the field.
+    for label_key, message_key in (("ADV_FPS", "VALIDATE_FPS"), ("ADV_BITRATE", "VALIDATE_BITRATE")):
+        for lang, label, message in zip(("English", "Spanish"), catalog[label_key], catalog[message_key]):
+            if label.split(" (")[0] != message.split(":")[0]:
+                errors.append(f"{message_key} ({lang}) does not name the field as {label_key} does")
+    # `config` opens a zenity form when one is available, so its help line must not describe only the editor.
+    for lang, value in zip(("English", "Spanish"), catalog["USAGE_CONFIG"]):
+        if "zenity" not in value:
+            errors.append(f"USAGE_CONFIG ({lang}) does not mention the zenity form")
+    # Spanish menu names follow AOSP's `es` strings, not the es-US or manufacturer variants; the help and the README must still use the AOSP name.
+    readme_es = README_ES.read_text(encoding="utf-8")
+    for variant, aosp in (("Opciones de desarrollador", "Opciones para desarrolladores"), ("Acerca del teléfono", "Información del teléfono")):
+        if variant.lower() in (text + readme_es).lower():
+            errors.append(f"Spanish text names the menu '{variant}'; AOSP's es strings call it '{aosp}'")
+        if aosp not in catalog["CONNECTION_HELP"][1] or aosp not in readme_es:
+            errors.append(f"CONNECTION_HELP (Spanish) and README-es.md must name the menu '{aosp}'")
+
+    # shim's blue screen is never translated: the help and both READMEs name its title and the entries to pick, in the order
+    # of the screens (rhboot/shim, MokManager.c: the "Enroll MOK" menu entry, "Continue", then the "Yes"/"No" question), and say that
+    # the password asked for is the one chosen during the installation (Ubuntu's update-secureboot-policy asks for it through apt).
+    mok_screen = ("Perform MOK management", "Enroll MOK", "Continue", "Yes")
+    readme_en = README.read_text(encoding="utf-8")
+    secure_boot_line = lambda doc: next((l for l in doc.splitlines() if "Perform MOK management" in l), "")   # "Yes" also appears elsewhere in a README
+    for source, value, password in (("MOK_WARN (English)", catalog["MOK_WARN"][0], "password"), ("MOK_WARN (Spanish)", catalog["MOK_WARN"][1], "contraseña"),
+                                    ("README.md", secure_boot_line(readme_en), "password"), ("README-es.md", secure_boot_line(readme_es), "contraseña")):
+        errors.extend(f"{source} does not quote the MOK screen text '{shown}'" for shown in mok_screen if shown not in value)
+        positions = [value.find(shown) for shown in mok_screen]
+        if -1 not in positions and positions != sorted(positions):
+            errors.append(f"{source} names the MOK screen entries out of order; the screens show {' > '.join(mok_screen)}")
+        if password not in value.lower():
+            errors.append(f"{source} does not mention the '{password}' that the MOK screen asks for")
+    if "MOK Management" in text + readme_es + readme_en:
+        errors.append("'MOK Management' is not what the blue screen shows; it says 'Perform MOK management'")
+
+    errors.extend(dialog_problems(text))
+    for name, old, new in (   # mutations: the scan must flag each of these
+        ("zenity called around the wrapper", "zenity_dialog --info", "zenity --info"),
+        ("yad dialog without its buttons", '--button="$(t BTN_CANCEL):1" --button="$(t BTN_OK):0"', ""),
+    ):
+        mutant = text.replace(old, new, 1)
+        if mutant == text or not dialog_problems(mutant):
+            errors.append(f"dialog-button scan does not catch: {name}")
+
 if not README.exists() or not README_ES.exists():
     errors.append("bilingual README files are incomplete")
 else:
@@ -193,6 +269,26 @@ else:
             errors.append(f"{name} README does not document PHONECAM_LANG")
         if "phonecam l" not in data:
             errors.append(f"{name} README does not document the quick language switch")
+    # A version bump must reach the badge and the newest "what's new" heading of both READMEs, and the tag example of release.yml.
+    version = (re.search(r'^PHONECAM_VERSION="([^"]+)"', text, re.M) or [None, None])[1]
+    release_yml = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    for name, data, badge, heading in (("English", en, f"badge/version-{version}-blue", f"## What's new in {version}"),
+                                       ("Spanish", es, f"badge/versi%C3%B3n-{version}-blue", f"## Novedades de la {version}")):
+        if not version or badge not in data:
+            errors.append(f"{name} README badge does not show PHONECAM_VERSION {version}")
+        first = re.search(r"^## (?:What's new in|Novedades de la) .+$", data, re.M)
+        if not first or first.group(0) != heading:
+            errors.append(f"{name} README: newest what's-new heading is {first.group(0) if first else None!r}, expected {heading!r}")
+    if not version or f"git tag v{version} && git push origin v{version}" not in release_yml:
+        errors.append(f"release.yml does not show the tag example for PHONECAM_VERSION {version}")
+    # Every PHONECAM_* variable the script reads from the environment (${NAME:-default}) is documented in both READMEs;
+    # the two internal ones (language of the caller, uninstall re-exec handshake) are not settings.
+    internal = {"PHONECAM_LANG_ENV", "PHONECAM_UNINSTALL_TMP"}
+    tunables = sorted(set(re.findall(r"\$\{(PHONECAM_[A-Z0-9_]+):-", text)) - internal)
+    if not {"PHONECAM_LANG", "PHONECAM_START_GRACE", "PHONECAM_DISPLAY_WAIT"} <= set(tunables):
+        errors.append(f"environment-variable scan found {tunables}, expected at least LANG, START_GRACE and DISPLAY_WAIT")
+    for name, data in (("English", en), ("Spanish", es)):
+        errors.extend(f"{name} README does not document {var}" for var in tunables if var not in data)
     # Both command tables must list the same commands (a prose mention elsewhere does not make up for a missing row).
     cmds = lambda data: sorted(re.findall(r"^\| `(phonecam[^`]*)`", data, re.M))
     if cmds(en) != cmds(es):

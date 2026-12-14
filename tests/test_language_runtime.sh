@@ -24,6 +24,7 @@ trap cleanup EXIT
 
 mkdir -p "$TMP_DIR/home/.config/phonecam" "$TMP_DIR/run" "$TMP_DIR/logs"
 export HOME="$TMP_DIR/home" XDG_RUNTIME_DIR="$TMP_DIR/run"
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 CONF_DIR="$HOME/.config/phonecam"
 CONF_FILE="$CONF_DIR/phonecam.conf"
@@ -39,12 +40,12 @@ assert_contains(){ local name="$1" haystack="$2" needle="$3"; if [[ "$haystack" 
 
 # Locale contract: LC_ALL wins; otherwise LC_MESSAGES decides; non-Spanish defaults to English.
 assert_eq 'LC_ALL overrides Spanish' en "$(LC_ALL=C LC_MESSAGES=es_ES.UTF-8 LANG=es_ES.UTF-8 bash -c 'source "$1"; detect_system_language' _ "$SCRIPT")"
-assert_eq 'LC_MESSAGES selects Spanish' es "$(LC_ALL= LC_MESSAGES=es_ES.UTF-8 LANG=en_US.UTF-8 bash -c 'source "$1"; detect_system_language' _ "$SCRIPT" 2>/dev/null)"
-assert_eq 'non-Spanish locale defaults to English' en "$(LC_ALL= LC_MESSAGES=C LANG=en_GB.UTF-8 bash -c 'source "$1"; detect_system_language' _ "$SCRIPT")"
+assert_eq 'LC_MESSAGES selects Spanish' es "$(LC_ALL='' LC_MESSAGES=es_ES.UTF-8 LANG=en_US.UTF-8 bash -c 'source "$1"; detect_system_language' _ "$SCRIPT" 2>/dev/null)"
+assert_eq 'non-Spanish locale defaults to English' en "$(LC_ALL='' LC_MESSAGES=C LANG=en_GB.UTF-8 bash -c 'source "$1"; detect_system_language' _ "$SCRIPT")"
 
 # Runtime preference: auto follows locale, explicit values override it, and toggle persists.
 printf '%s\n' 'PHONECAM_LANG=auto' > "$CONF_FILE"
-auto_lang="$(HOME="$HOME" LC_ALL= LC_MESSAGES=es_ES.UTF-8 LANG=en_US.UTF-8 bash -c 'source "$1"; CONF_DIR="$2"; CONF_FILE="$3"; RUN_DIR="$4"; LOG_DIR="$5"; load_config >/dev/null 2>&1; printf "%s" "$CURRENT_LANG"' _ "$SCRIPT" "$CONF_DIR" "$CONF_FILE" "$RUN_DIR" "$LOG_DIR" 2>/dev/null)"
+auto_lang="$(HOME="$HOME" LC_ALL='' LC_MESSAGES=es_ES.UTF-8 LANG=en_US.UTF-8 bash -c 'source "$1"; CONF_DIR="$2"; CONF_FILE="$3"; RUN_DIR="$4"; LOG_DIR="$5"; load_config >/dev/null 2>&1; printf "%s" "$CURRENT_LANG"' _ "$SCRIPT" "$CONF_DIR" "$CONF_FILE" "$RUN_DIR" "$LOG_DIR" 2>/dev/null)"
 assert_eq 'auto preference follows Spanish locale' es "$auto_lang"
 set_config PHONECAM_LANG en
 set_language_context
@@ -124,6 +125,7 @@ cat > "$TMP_DIR/bin/timeout" <<'SH'
 shift
 exec "$@"
 SH
+printf '#!/bin/sh\nexit 0\n' > "$TMP_DIR/bin/notify-send"   # on a desktop the runs below would pop up real notifications
 chmod +x "$TMP_DIR/bin"/*
 PATH="$TMP_DIR/bin:$PATH"
 export PATH SCRCPY_LOG="$TMP_DIR/scrcpy-language.log" SCRCPY_PIDS="$TMP_DIR/scrcpy.pids"

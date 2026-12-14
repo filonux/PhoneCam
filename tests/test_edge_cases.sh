@@ -46,6 +46,7 @@ cat > "$TMP_DIR/bin/notify-send" <<'EOF'
 exit 0
 EOF
 chmod +x "$TMP_DIR/bin"/*
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 CONF_DIR="$HOME/.config/phonecam"; CONF_FILE="$CONF_DIR/phonecam.conf"; RUN_DIR="$TMP_DIR/run/phonecam"; LOG_DIR="$TMP_DIR/logs"; V4L2_DEVICE="$TMP_DIR/v4l2/video42"; mkdir -p "$RUN_DIR"; touch "$V4L2_DEVICE"
 
@@ -94,10 +95,24 @@ m=$(validate_advanced_fields '1920-1080' '30fps' 'bad'); [[ "$m" == *'Resolution
 CURRENT_LANG=es
 m=$(validate_advanced_fields '1920-1080' '30fps' 'bad'); [[ "$m" == *'Resolución'* ]] && ok 'validation errors in Spanish' || bad 'validation errors in Spanish'
 
-CURRENT_LANG=en; set_config CAMERA_FACING "front"; source "$CONF_FILE"; [ "$CAMERA_FACING" = front ] && ok 'config save and reload' || bad 'config save and reload'
+CURRENT_LANG=en; set_config CAMERA_FACING "front"
+# shellcheck disable=SC1090  # the config file is written by the code under test
+source "$CONF_FILE"; [ "$CAMERA_FACING" = front ] && ok 'config save and reload' || bad 'config save and reload'
 set_config CAMERA_SIZE "1920x1080"; grep -q "CAMERA_SIZE='1920x1080'" "$CONF_FILE" && ok 'quoted config value saved' || bad 'quoted config value saved'
-printf '%s\n' "CAMERA_FACING='back'" > "$CONF_FILE"; pids=(); for i in 1 2 3 4 5 6 7 8 9 10; do ( source "$SCRIPT"; CONF_DIR="$HOME/.config/phonecam"; CONF_FILE="$CONF_DIR/phonecam.conf"; set_config CAMERA_FACING "value-$i" ) & pids+=("$!"); done; for pid in "${pids[@]}"; do wait "$pid"; done; check_config_lines=$(grep -c '^CAMERA_FACING=' "$CONF_FILE"); [ "$check_config_lines" -eq 1 ] && source "$CONF_FILE" && [[ "$CAMERA_FACING" =~ ^value-[0-9]+$ ]] && ok 'concurrent config writes stay valid' || bad 'concurrent config writes stay valid'
-printf '%s\n' "CAMERA_FACING='back'" "CAMERA_FACING='front'" > "$CONF_FILE"; set_config CAMERA_FACING "auto"; check_config_lines=$(grep -c '^CAMERA_FACING=' "$CONF_FILE"); source "$CONF_FILE"; [ "$check_config_lines" -eq 2 ] && [ "$CAMERA_FACING" = auto ] && ok 'duplicate config keys all update' || bad 'duplicate config keys all update'
+printf '%s\n' "CAMERA_FACING='back'" > "$CONF_FILE"; pids=()
+for writer in 1 2 3 4 5 6 7 8 9 10; do   # not `i`: the followed script has loops of its own that use it
+    (
+        # shellcheck source=../script/phonecam.sh
+        source "$SCRIPT"; CONF_DIR="$HOME/.config/phonecam"; CONF_FILE="$CONF_DIR/phonecam.conf"; set_config CAMERA_FACING "value-$writer"
+    ) & pids+=("$!")
+done
+for pid in "${pids[@]}"; do wait "$pid"; done
+check_config_lines=$(grep -c '^CAMERA_FACING=' "$CONF_FILE")
+# shellcheck disable=SC1090  # the config file is written by the code under test
+[ "$check_config_lines" -eq 1 ] && source "$CONF_FILE" && [[ "$CAMERA_FACING" =~ ^value-[0-9]+$ ]] && ok 'concurrent config writes stay valid' || bad 'concurrent config writes stay valid'
+printf '%s\n' "CAMERA_FACING='back'" "CAMERA_FACING='front'" > "$CONF_FILE"; set_config CAMERA_FACING "auto"; check_config_lines=$(grep -c '^CAMERA_FACING=' "$CONF_FILE")
+# shellcheck disable=SC1090  # the config file is written by the code under test
+source "$CONF_FILE"; [ "$check_config_lines" -eq 2 ] && [ "$CAMERA_FACING" = auto ] && ok 'duplicate config keys all update' || bad 'duplicate config keys all update'
 
 printf '%s\n' 'CAMERA_FACING="back"  # keep this comment' > "$CONF_FILE"; set_config CAMERA_FACING "front"; grep -Fxq "CAMERA_FACING='front'  # keep this comment" "$CONF_FILE" && ok 'double-quoted config comment preserved' || bad 'double-quoted config comment preserved'
 

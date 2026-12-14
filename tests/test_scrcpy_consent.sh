@@ -7,6 +7,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 export HOME="$TMP_DIR/home" XDG_RUNTIME_DIR="$TMP_DIR/run" SCRIPT
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR"
 unset DISPLAY WAYLAND_DISPLAY
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 CURRENT_LANG=en
 

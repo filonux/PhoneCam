@@ -106,11 +106,13 @@ run_pre() {
     LAST_OUT=$(PATH="$PATH_PRE" "$BASH_BIN" -c 'timeout --kill-after=5s 30s bash "$1" "${@:2}" < /dev/null' _ "$SCRIPT" "$@" 2>&1)
     LAST_RC=$?
     printf '%s\n' "$LAST_OUT" | tee -a "$LOG"
+    keep_en
 }
 run_bin() {
     LAST_OUT=$(PATH="$PATH_FULL" "$BASH_BIN" -c 'timeout --kill-after=5s 30s bash "$1" "${@:2}" < /dev/null' _ "$INSTALLED_BIN" "$@" 2>&1)
     LAST_RC=$?
     printf '%s\n' "$LAST_OUT" | tee -a "$LOG"
+    keep_en
 }
 # Same as run_bin but feeds $1 on stdin (for prompts read via `read -rp`).
 run_bin_stdin() {
@@ -118,10 +120,16 @@ run_bin_stdin() {
     LAST_OUT=$(printf '%s' "$input" | PATH="$PATH_FULL" "$BASH_BIN" -c 'timeout --kill-after=5s 30s bash "$1" "${@:2}"' _ "$INSTALLED_BIN" "$@" 2>&1)
     LAST_RC=$?
     printf '%s\n' "$LAST_OUT" | tee -a "$LOG"
+    keep_en
 }
 out_has() { [[ "$LAST_OUT" == *"$1"* ]]; }
 out_lacks() { [[ "$LAST_OUT" != *"$1"* ]]; }
 out_matches() { [[ "$LAST_OUT" =~ $1 ]]; }
+# Accented letters and a few words that only Spanish text would print. Byte-literal, so any locale works.
+SPANISH_RE='á|é|í|ó|ú|ñ|¿|¡|(^|[^[:alnum:]_])(el|los|las|del|para|una|con|sin|Aceptar|Cancelar)([^[:alnum:]_]|$)'
+has_spanish() { grep -qiE "$SPANISH_RE" <<< "$1"; }
+EN_OUT="" IN_SPANISH=0   # every output printed while the interface is in English
+keep_en() { [ "$IN_SPANISH" -eq 1 ] || EN_OUT+="$LAST_OUT"$'\n'; }
 # Title of the last notify-send call (see the mock below): empty if none yet.
 last_notify_title() { tail -n 1 "$NOTIFY_LOG" 2>/dev/null | cut -f1; }
 
@@ -472,6 +480,7 @@ check "no undefined message key leaked"        no_missing_keys "$LAST_OUT"
 
 # =========================== 4. Language toggle, round trip ===========================
 step "language toggle (English -> Spanish)"
+IN_SPANISH=1
 run_bin l
 check "confirmation itself is shown in the NEW language" out_has "Idioma cambiado a Español."
 check "config file now pins Spanish"           grep -q "^PHONECAM_LANG='es'" "$CONF_FILE"
@@ -483,6 +492,7 @@ check "Spanish wording appears"                out_has "Webcam inactiva."
 check "no undefined message key leaked"        no_missing_keys "$LAST_OUT"
 
 step "language toggle (Spanish -> English, back to the start)"
+IN_SPANISH=0
 run_bin l
 check "confirmation shown in English"          out_has "Language changed to English."
 check "config file pins English again"         grep -q "^PHONECAM_LANG='en'" "$CONF_FILE"
@@ -503,6 +513,12 @@ check "confirms the configuration was removed" out_has "Configuration removed."
 check "config directory is actually gone"      test ! -d "$CONF_DIR"
 check "final uninstall confirmation shown"     out_has "PhoneCam uninstalled."
 check "no undefined message key leaked"        no_missing_keys "$LAST_OUT"
+
+step "no Spanish in anything printed while in English"
+check "the Spanish detector flags a Spanish line"    has_spanish "Phone: sin conexion"
+check "the Spanish detector flags an accented word"  has_spanish "✓ Teléfono"
+if has_spanish "$EN_OUT"; then grep -iE "$SPANISH_RE" <<< "$EN_OUT" | tee -a "$LOG"; fi
+check "the English transcript holds no Spanish"      eval '! has_spanish "$EN_OUT"'
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail" | tee -a "$LOG"
 echo "Full transcript: $LOG"

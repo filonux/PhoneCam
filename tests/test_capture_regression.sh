@@ -112,6 +112,7 @@ SH
 chmod +x "$TMP_DIR/bin"/*
 export PATH="$TMP_DIR/bin:/usr/bin:/bin"
 
+# shellcheck source=../script/phonecam.sh
 source "$SCRIPT"
 CONF_DIR="$HOME/.config/phonecam"
 CONF_FILE="$CONF_DIR/phonecam.conf"
