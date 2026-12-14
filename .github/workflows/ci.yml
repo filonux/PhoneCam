@@ -31,10 +31,8 @@ jobs:
           python3 -m pip install --user --break-system-packages --quiet shellcheck-py==0.11.0.1
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      # SC2163 is excluded because `export "$line"` deliberately exports a "NAME=value"
-      # string, which the regex on the same line has already validated.
       - name: Run ShellCheck
-        run: shellcheck --exclude=SC2163 script/phonecam.sh
+        run: shellcheck script/phonecam.sh
 
   tests:
     name: Test suite
