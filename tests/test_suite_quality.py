@@ -116,15 +116,40 @@ for workflow in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
     assert not unsafe, f"{workflow.name} lines {unsafe}: actions/checkout must set persist-credentials: false"
 assert checkouts >= 2, f"checkout scan found only {checkouts} steps in the workflows"   # ci.yml: one per job
 
-# Issue templates: GitHub's "Custom issue template" placeholder (placeholder description, empty body) must not ship.
+# Issue templates: GitHub's "Custom issue template" placeholder (placeholder description, empty body) must not ship: describe it or delete it.
+def template_problems(text):
+    """Problems of one issue template: front matter, an `about:` description that is not GitHub's placeholder, a body."""
+    front = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
+    if not front:
+        return ["has no front matter"]
+    problems = []
+    about = re.search(r"^about:\s*(.+)$", front.group(1), re.M)
+    if not about:
+        problems.append("has no about: description")
+    elif "purpose here" in about.group(1):
+        problems.append("keeps GitHub's placeholder description")
+    if not front.group(2).strip():
+        problems.append("has an empty body")
+    return problems
+
+filled = "---\nname: N\nabout: A real description\n---\n\n## Body\n"
+placeholder = "---\nname: Custom issue template\nabout: Describe this issue template's purpose here.\ntitle: ''\nlabels: ''\nassignees: ''\n\n---\n\n"
+assert template_problems(filled) == [], "template scan flags a filled-in template"
+for case, sample, expected in (
+    ("GitHub's placeholder template", placeholder, "placeholder description"),
+    ("GitHub's placeholder template, empty body included", placeholder, "empty body"),
+    ("a placeholder description with a body", placeholder + "## Body\n", "placeholder description"),
+    ("an empty body", filled.replace("\n## Body\n", ""), "empty body"),
+    ("a missing about", filled.replace("about: A real description\n", ""), "no about"),
+    ("no front matter", "## Body\n", "no front matter"),
+):
+    assert any(expected in p for p in template_problems(sample)), f"template scan misses {case}"
+
 templates = sorted((ROOT / ".github" / "ISSUE_TEMPLATE").glob("*.md"))
 assert templates, "no issue templates found"
 for template in templates:
-    front = re.match(r"---\n(.*?)\n---\n(.*)", template.read_text(encoding="utf-8"), re.S)
-    assert front, f"{template.name} has no front matter"
-    about = re.search(r"^about:\s*(.+)$", front.group(1), re.M)
-    assert about and "purpose here" not in about.group(1), f"{template.name} keeps GitHub's placeholder description"
-    assert front.group(2).strip(), f"{template.name} has an empty body"
+    problems = template_problems(template.read_text(encoding="utf-8"))
+    assert not problems, f".github/ISSUE_TEMPLATE/{template.name} " + " and ".join(problems) + ": write a real description and body, or delete the file"
 
 # Scriptya lists phonecam.sh from the metadata block right after the shebang: one `# KEY: value` line each for MENU, DESCRIPTION, ORDER and
 # ICON (a path relative to the script). Nothing else would notice a lost key, a non-numeric ORDER or an icon that does not exist: the entry

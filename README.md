@@ -243,7 +243,7 @@ The suite covers locale precedence, automatic detection, persistent `en`/`es` sw
 
 ## Contributing
 
-Issues and pull requests are welcome. There are templates for reporting bugs or proposing improvements, and the full guide is in [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). This project follows the code of conduct described in [.github/CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md); for private security reports, see [.github/SECURITY.md](.github/SECURITY.md).
+Issues and pull requests are welcome. There are templates for reporting bugs, proposing improvements or asking for help, and the full guide is in [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). This project follows the code of conduct described in [.github/CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md); for private security reports, see [.github/SECURITY.md](.github/SECURITY.md).
 
 ## License
 

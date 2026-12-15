@@ -243,7 +243,7 @@ La batería cubre la prioridad de los locales, la detección automática, el cam
 
 ## Contribuir
 
-Los issues y pull requests son bienvenidos. Hay plantillas para reportar un fallo o proponer una mejora, y la guía completa está en [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Este proyecto sigue el código de conducta descrito en [.github/CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md); si necesitas reportar algo relacionado con seguridad de forma privada, mira [.github/SECURITY.md](.github/SECURITY.md).
+Los issues y pull requests son bienvenidos. Hay plantillas para reportar un fallo, proponer una mejora o pedir ayuda, y la guía completa está en [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Este proyecto sigue el código de conducta descrito en [.github/CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md); si necesitas reportar algo relacionado con seguridad de forma privada, mira [.github/SECURITY.md](.github/SECURITY.md).
 
 ## Licencia
 
