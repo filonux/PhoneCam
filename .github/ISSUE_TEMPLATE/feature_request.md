@@ -8,7 +8,7 @@ assignees: ''
 
 ## What problem does it solve?
 
-Describe the need or annoyance behind this proposal. E.g. "Currently there is no way to..."
+Describe the need or annoyance behind this proposal. Example. "Currently there is no way to..."
 
 ## Proposed solution
 
