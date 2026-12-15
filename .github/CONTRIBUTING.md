@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest. This guide covers the basics so your contribution can be reviewed and accepted quickly.
+This guide covers the basics so your contribution can be reviewed and accepted quickly.
 
 ## Before writing code
 
