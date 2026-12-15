@@ -19,7 +19,7 @@ Describe which distro/environment you tested on and which cases you verified.
 ## Checklist
 
 - [ ] I tested the script manually after my changes and it still works
-- [ ] I ran `shellcheck` and introduced no new warnings
+- [ ] I ran `shellcheck script/phonecam.sh` and `shellcheck -S warning -x -P SCRIPTDIR tests/*.sh` and introduced no new warnings
 - [ ] I ran `bash tests/run_all.sh` and it passes
 - [ ] Comments I added explain the *why*, not the obvious *what*
 - [ ] New user-facing messages have both English and Spanish entries

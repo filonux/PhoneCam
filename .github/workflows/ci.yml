@@ -5,7 +5,6 @@ on:
     branches: [main, master]
   pull_request:
   workflow_dispatch:
-  workflow_call:   # lets release.yml reuse this exact pipeline before publishing
 
 permissions:
   contents: read
@@ -21,18 +20,23 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      # Pinned on purpose: the ShellCheck packaged in Ubuntu 24.04 (0.9.0) flags
-      # SC2119/SC2120 on start_both, which 0.11 no longer reports. A pinned version
-      # keeps the CI result identical to running ShellCheck locally.
+      # Pinned: the 0.9.0 packaged in Ubuntu 24.04 also reports SC2119/SC2120 on start_both.
       - name: Install ShellCheck 0.11.0
         run: |
           python3 -m pip install --user --break-system-packages --quiet shellcheck-py==0.11.0.1
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Run ShellCheck
+      - name: ShellCheck the script
         run: shellcheck script/phonecam.sh
+
+      # -x -P SCRIPTDIR: follow `# shellcheck source=../script/phonecam.sh` from each test's own folder.
+      # -S warning: the info/style notes in the tests come from quoted `bash -c` strings and stubs called indirectly.
+      - name: ShellCheck the tests
+        run: shellcheck -S warning -x -P SCRIPTDIR tests/*.sh
 
   tests:
     name: Test suite
@@ -40,7 +44,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # python3-pil: the only third-party Python module the suite uses.
       # pulseaudio*: lets test_real_phone_simulation.sh run instead of skipping itself.

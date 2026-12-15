@@ -10,8 +10,11 @@ Thanks for your interest. This guide covers the basics so your contribution can 
 ## Submitting a pull request
 
 - Keep the change focused: one fix or feature per PR.
-- Run `shellcheck script/phonecam.sh`; it must report nothing, as in the CI. The CI pins ShellCheck 0.11.0 (`pip install shellcheck-py==0.11.0.1`): the 0.9.0 that `apt` ships on Ubuntu 24.04 and Mint 22 also reports SC2119/SC2120 on `start_both`, which you can ignore.
-- Run the test suite from the project root with `bash tests/run_all.sh` (about 4 minutes). It needs no physical phone and makes no real system audio/video changes; its requirements are [below](#test-requirements).
+- Run the three checks of the CI (`.github/workflows/ci.yml`) from the project root; each must pass:
+  - `shellcheck script/phonecam.sh` must report nothing.
+  - `shellcheck -S warning -x -P SCRIPTDIR tests/*.sh` must report nothing. The repository has no ShellCheck settings file: `-x -P SCRIPTDIR` makes ShellCheck follow `# shellcheck source=../script/phonecam.sh` from each test's own folder.
+  - `bash tests/run_all.sh` (about 4 minutes) needs no physical phone and makes no real system audio/video changes; its requirements are [below](#test-requirements).
+- The CI pins ShellCheck 0.11.0 (`pip install shellcheck-py==0.11.0.1`). The 0.9.0 that `apt` ships on Ubuntu 24.04 and Mint 22 adds reports you can ignore: SC2119/SC2120 on `start_both` in the script and seven SC2218 in the tests, all false positives.
 - Interface text lives in a bilingual message catalog in the script: any new user-facing message needs both an English and a Spanish entry.
 - Update `README.md` and `README-es.md` if the change affects usage or requirements.
 - Fill in the pull request template; it is applied automatically.
