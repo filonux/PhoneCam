@@ -212,7 +212,7 @@ System packages (`v4l2loopback-dkms`, `pipewire`...) are not uninstalled either,
 
 [Scriptya](https://github.com/filonux/Scriptya) is another Filonux project: a menu that organizes your scripts into folders, launches them with fuzzy search, and can turn any of them — including `phonecam.sh` — into an independent app with its own icon in the application menu or on the desktop, without writing a `.desktop` file by hand.
 
-You can point it at the `script/` folder in this repository and launch PhoneCam from there, or use `scriptya --icons` to install it as a separate app. Scriptya also reads optional metadata at the top of each script (menu name, description, confirmation requirements, whether it needs `sudo`...); `phonecam.sh` does not include that metadata yet, but it is a natural candidate for a future update.
+You can point it at the `script/` folder in this repository and launch PhoneCam from there, or use `scriptya --icons` to install it as a separate app; Scriptya then offers PhoneCam's icon. Scriptya reads optional metadata at the top of each script (menu name, description, confirmation, new terminal, `sudo`, order and icon), and `phonecam.sh` already carries it right after its shebang: name, description, menu position and icon (`assets/phonecam-icon.png`, a path relative to the script, so it resolves in a clone of this repository). Confirmation, new terminal and `sudo` stay off: PhoneCam opens its own menu, and `install` and `uninstall` refuse to run as root, so it asks for `sudo` itself when it needs it.
 
 ## Language and roadmap
 

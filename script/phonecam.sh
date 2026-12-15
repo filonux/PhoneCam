@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# MENU: PhoneCam
+# DESCRIPTION: Use your Android phone as a webcam and microphone over USB
+# ORDER: 120
+# ICON: ../assets/phonecam-icon.png
 # PhoneCam — use an Android phone as a webcam and microphone over USB (Linux Mint).
 # Copyright (C) 2026 Filonux - GPLv3 license (see LICENSE.txt)
 # Video: scrcpy (phone camera) --v4l2-sink--> v4l2loopback node, /dev/video42 by default, listed by apps as "PhoneCam".
@@ -417,6 +421,7 @@ PID_ROUTE="$RUN_DIR/route.pid"
 PID_AGENT="$RUN_DIR/agent.pid"
 TRAY_PID=""
 TRAY_LANG=""   # language the tray menu was drawn in
+AGENT_NAP_PID=""   # the agent's pause in progress (see agent_nap)
 
 V4L2_NR_DEFAULT=42
 V4L2_LABEL="PhoneCam"
@@ -1579,9 +1584,32 @@ set_config() {
     printf -v "$key" '%s' "$value"
 }
 
+# A missing file is created from the commented template first, as the graphical form does on its first save: the editor then
+# opens every option with its comment, and the missing-editor notice names a file that exists. Same lock as set_config.
+ensure_config_file() {
+    local rc=0
+    [ ! -f "$CONF_FILE" ] || return 0
+    mkdir -p "$CONF_DIR" 2>/dev/null || return 1
+    (
+        exec 9>>"$CONF_FILE.lock" 2>/dev/null && flock -x 9 || exit 1
+        [ ! -f "$CONF_FILE" ] || exit 3   # another PhoneCam created it while this one waited for the lock
+        write_default_config "$V4L2_NR_DEFAULT" || exit 1
+    ) || rc=$?
+    case "$rc" in
+        0) ok "$(t CONFIG_CREATED "$CONF_FILE")" ;;
+        3) ;;
+        *) return 1 ;;
+    esac
+}
+
 edit_config() {
     local candidate
     local -a editor_arr
+    if ! ensure_config_file; then
+        err "$(t INSTALL_FILE_WRITE_FAIL "$CONF_FILE")"
+        notify "PhoneCam" "$(t INSTALL_FILE_WRITE_FAIL "$CONF_FILE")"
+        return 1
+    fi
     if [ -t 0 ]; then
         # VISUAL, then EDITOR; either may carry arguments (EDITOR="code --wait") and one that is not installed does not hide the other.
         for candidate in "${VISUAL:-}" "${EDITOR:-}"; do
@@ -1959,12 +1987,20 @@ agent_handle_removed_device() {
     stop_all >/dev/null 2>&1
 }
 
+# The agent's pause. `wait` returns the moment a trapped signal arrives, so a TERM runs the exit trap without waiting out the
+# sleep, and agent_cleanup takes that sleep down: left alone it would outlive the agent by up to its whole duration.
+agent_nap() {
+    sleep "$1" & AGENT_NAP_PID=$!
+    wait "$AGENT_NAP_PID"
+    AGENT_NAP_PID=""
+}
+
 agent_watcher_loop() {
     local last="" dev miss=0
     while true; do
         dev=$(agent_current_device "$last")
         # one empty answer (adb restarting, timeout) is not an unplug: stop_all would cut a healthy capture
-        if [ -z "$dev" ] && [ -n "$last" ] && [ "$miss" -eq 0 ]; then miss=1; sleep 2 & wait $!; continue; fi
+        if [ -z "$dev" ] && [ -n "$last" ] && [ "$miss" -eq 0 ]; then miss=1; agent_nap 2; continue; fi
         miss=0
         if [ "$dev" != "$last" ]; then
             [ -n "$last" ] && agent_handle_removed_device
@@ -1977,7 +2013,7 @@ agent_watcher_loop() {
         [ -n "$dev" ] && [ -f "$RUN_DIR/keepawake.saved" ] && phone_keep_awake_stop
         agent_refresh_language
         last="$dev"
-        sleep 2 & wait $!
+        agent_nap 2
     done
 }
 
@@ -2042,6 +2078,7 @@ agent_stop() {
 agent_cleanup() {
     trap '' HUP INT TERM
     trap - EXIT
+    if [ -n "$AGENT_NAP_PID" ]; then kill "$AGENT_NAP_PID" 2>/dev/null || true; fi
     agent_tray_stop
     if [ "$(pidfile_pid "$PID_AGENT" 2>/dev/null)" = "$BASHPID" ]; then rm -f "$PID_AGENT"; fi
 }
@@ -2076,7 +2113,7 @@ agent_wait_display() {
             return 0
         fi
         [ "$waited" -lt "$limit" ] || break
-        sleep 1 & wait $!
+        agent_nap 1
         waited=$((waited + 1))
     done
     warn "$(t AGENT_DISPLAY_MISSING "$limit")"
